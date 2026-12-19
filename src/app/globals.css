@@ -105,6 +105,10 @@
   touch-action: manipulation;
 }
 
+[data-vaul-drawer][data-keyboard-open="true"]::after {
+  display: none !important;
+}
+
 @media print {
   body {
     background: #ffffff !important;

@@ -302,8 +302,9 @@ export function SettingsView() {
 
       {/* Category Add / Edit Drawer */}
       <Drawer open={catDrawerOpen} onOpenChange={setCatDrawerOpen}>
-        <DrawerContent className="px-5 pt-2 space-y-4">
-          <div className="flex items-center justify-between">
+        <DrawerContent className="pt-1">
+          {/* Pinned Header */}
+          <div className="shrink-0 flex items-center justify-between px-5 pt-2 pb-3">
             <div>
               <DrawerTitle className="text-sm font-bold text-left">
                 {editingCat ? "Edit Kategori" : "Tambah Kategori"}
@@ -322,72 +323,84 @@ export function SettingsView() {
             </button>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground">
-              Nama Kategori
-            </label>
-            <Input
-              type="text"
-              value={catName}
-              onChange={(e) => setCatName(e.target.value)}
-              placeholder="Misal: Kesehatan, Hiburan..."
-              maxLength={50}
-            />
-          </div>
+          {/* Scrollable Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-1 pb-4 space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Nama Kategori
+              </label>
+              <Input
+                type="text"
+                data-vaul-no-drag
+                enterKeyHint="done"
+                value={catName}
+                onChange={(e) => setCatName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="Misal: Kesehatan, Hiburan..."
+                maxLength={50}
+              />
+            </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground">
-              Ikon
-            </label>
-            <div className="grid grid-cols-7 gap-2">
-              {CATEGORY_ICON_OPTIONS.map((iconKey) => {
-                const active = catIcon === iconKey;
-                return (
-                  <button
-                    key={iconKey}
-                    type="button"
-                    onClick={() => setCatIcon(iconKey)}
-                    className={`h-10 rounded-xl flex items-center justify-center border transition-all cursor-pointer touch-manipulation ${
-                      active
-                        ? "border-transparent text-white shadow-xs"
-                        : "bg-secondary/60 border-border text-muted-foreground hover:text-foreground"
-                    }`}
-                    style={active ? { backgroundColor: catColor } : undefined}
-                    aria-label={`Pilih ikon ${iconKey}`}
-                  >
-                    <CategoryIcon icon={iconKey} className="w-4 h-4" />
-                  </button>
-                );
-              })}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Ikon
+              </label>
+              <div className="grid grid-cols-7 gap-2">
+                {CATEGORY_ICON_OPTIONS.map((iconKey) => {
+                  const active = catIcon === iconKey;
+                  return (
+                    <button
+                      key={iconKey}
+                      type="button"
+                      onClick={() => setCatIcon(iconKey)}
+                      className={`h-10 rounded-xl flex items-center justify-center border transition-all cursor-pointer touch-manipulation ${
+                        active
+                          ? "border-transparent text-white shadow-xs"
+                          : "bg-secondary/60 border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                      style={active ? { backgroundColor: catColor } : undefined}
+                      aria-label={`Pilih ikon ${iconKey}`}
+                    >
+                      <CategoryIcon icon={iconKey} className="w-4 h-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Warna
+              </label>
+              <div className="flex flex-wrap gap-2.5">
+                {CATEGORY_COLOR_OPTIONS.map((hex) => {
+                  const active = catColor === hex;
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setCatColor(hex)}
+                      style={{ backgroundColor: hex }}
+                      className={`w-8 h-8 rounded-full transition-transform cursor-pointer touch-manipulation ${
+                        active
+                          ? "ring-2 ring-offset-2 ring-foreground scale-110 ring-offset-card"
+                          : "opacity-80 hover:opacity-100"
+                      }`}
+                      aria-label={`Pilih warna ${hex}`}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground">
-              Warna
-            </label>
-            <div className="flex flex-wrap gap-2.5">
-              {CATEGORY_COLOR_OPTIONS.map((hex) => {
-                const active = catColor === hex;
-                return (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setCatColor(hex)}
-                    style={{ backgroundColor: hex }}
-                    className={`w-8 h-8 rounded-full transition-transform cursor-pointer touch-manipulation ${
-                      active
-                        ? "ring-2 ring-offset-2 ring-foreground scale-110 ring-offset-card"
-                        : "opacity-80 hover:opacity-100"
-                    }`}
-                    aria-label={`Pilih warna ${hex}`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2 pt-1">
+          {/* Pinned Footer */}
+          <div className="shrink-0 px-5 pt-3 border-t border-border/60 space-y-2">
             <Button
               type="button"
               size="lg"

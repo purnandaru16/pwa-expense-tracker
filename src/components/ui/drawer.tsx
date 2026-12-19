@@ -6,14 +6,65 @@ import { cn } from "@/lib/utils";
 
 const Drawer = ({
   shouldScaleBackground = false,
+  repositionInputs = false,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    repositionInputs={repositionInputs}
     {...props}
   />
 );
 Drawer.displayName = "Drawer";
+
+function useVisualViewportInset() {
+  const [viewportState, setViewportState] = React.useState({
+    isKeyboardOpen: false,
+    bottomInset: 0,
+    visibleHeight: 0,
+  });
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    let rafId = 0;
+
+    const update = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const diff = window.innerHeight - vv.height;
+        const isKeyboardOpen = diff > 100;
+        const bottomInset = isKeyboardOpen
+          ? Math.max(0, Math.round(window.innerHeight - (vv.offsetTop + vv.height)))
+          : 0;
+        const visibleHeight = Math.round(vv.height);
+
+        setViewportState((prev) => {
+          if (
+            prev.isKeyboardOpen === isKeyboardOpen &&
+            prev.bottomInset === bottomInset &&
+            prev.visibleHeight === visibleHeight
+          ) {
+            return prev;
+          }
+          return { isKeyboardOpen, bottomInset, visibleHeight };
+        });
+      });
+    };
+
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  return viewportState;
+}
 
 const DrawerTrigger = DrawerPrimitive.Trigger;
 const DrawerPortal = DrawerPrimitive.Portal;
@@ -37,22 +88,39 @@ DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DrawerPortal>
-    <DrawerOverlay />
-    <DrawerPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mx-auto mt-24 flex max-h-[92dvh] w-full max-w-[460px] flex-col rounded-t-[28px] border-t border-border bg-card text-card-foreground shadow-2xl pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none",
-        className
-      )}
-      {...props}
-    >
-      <div className="mx-auto mt-3 mb-1 h-1 w-10 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-      {children}
-    </DrawerPrimitive.Content>
-  </DrawerPortal>
-));
+>(({ className, children, style, ...props }, ref) => {
+  const { isKeyboardOpen, bottomInset, visibleHeight } =
+    useVisualViewportInset();
+
+  const keyboardStyle: React.CSSProperties | undefined = isKeyboardOpen
+    ? {
+        bottom: `${bottomInset}px`,
+        maxHeight: `calc(${visibleHeight}px - env(safe-area-inset-top) - 16px)`,
+      }
+    : undefined;
+
+  return (
+    <DrawerPortal>
+      <DrawerOverlay />
+      <DrawerPrimitive.Content
+        ref={ref}
+        data-keyboard-open={isKeyboardOpen ? "true" : "false"}
+        style={keyboardStyle ? { ...keyboardStyle, ...style } : style}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-[28px] border-t border-border bg-card text-card-foreground shadow-2xl outline-none",
+          isKeyboardOpen
+            ? "pb-3"
+            : "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+          className
+        )}
+        {...props}
+      >
+        <div className="mx-auto mt-3 mb-1 h-1 w-10 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+        {children}
+      </DrawerPrimitive.Content>
+    </DrawerPortal>
+  );
+});
 DrawerContent.displayName = "DrawerContent";
 
 const DrawerHeader = ({

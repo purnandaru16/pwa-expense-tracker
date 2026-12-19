@@ -119,8 +119,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
       </Button>
 
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="px-5 pt-2 space-y-4">
-          <div className="flex items-center justify-between">
+        <DrawerContent className="pt-1">
+          {/* Pinned Header */}
+          <div className="shrink-0 flex items-center justify-between px-5 pt-2 pb-3">
             <div>
               <DrawerTitle className="text-sm font-bold text-left">
                 Pratinjau Laporan PDF
@@ -139,8 +140,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
             </button>
           </div>
 
-          {/* Mini A4 Preview Card */}
-          <div className="max-h-[46dvh] overflow-y-auto no-scrollbar rounded-xl border border-zinc-200 bg-white p-4 text-zinc-900 space-y-4 text-[11px] shadow-xs">
+          {/* Scrollable Mini A4 Preview Card */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-3">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 text-zinc-900 space-y-4 text-[11px] shadow-xs">
             <div className="flex items-start justify-between border-b border-zinc-200 pb-3">
               <div>
                 <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">
@@ -256,10 +258,11 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                 </p>
               )}
             </div>
+            </div>
           </div>
 
-          {/* Export Actions */}
-          <div className="space-y-2">
+          {/* Pinned Export Actions Footer */}
+          <div className="shrink-0 px-5 pt-3 border-t border-border/60 space-y-2">
             <Button
               type="button"
               size="lg"
