@@ -16,6 +16,18 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [1.2.1] - 2026-12-20
+
+### Changed
+- Mengubah istilah bahasa Indonesia **`Pos`** menjadi **`Kantong`** di seluruh antarmuka (`Kantong Budget`, `Daftar Kantong`, `Tanpa Kantong`, navigasi bawah, toast, pesan validasi server, dan data demo).
+- Menambahkan ikon **`baby`** untuk alokasi **Kantong Anak** pada pilihan ikon kantong (`POCKET_ICON_OPTIONS`), menggantikan ikon `tag` (tetap *backwards compatible* bila ada kantong lama yang memakai `tag`).
+
+### Fixed
+- Memperbaiki jarak label (`block`) dan padding palet warna pada form Kantong (`PocketFormDrawer`), form Kategori (`SettingsView`), dan form Login (`LoginView`) agar label **Warna** tidak bertumpuk dengan ring pilihan warna.
+- Menutup bottom sheet **Kelola Pemasukan** (`IncomeDrawer`) secara otomatis setelah pemasukan berhasil disimpan atau diperbarui.
+
+---
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

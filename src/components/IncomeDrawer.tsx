@@ -155,6 +155,7 @@ export function IncomeDrawer({ open, onOpenChange }: IncomeDrawerProps) {
         : await addIncome(payload);
       if (ok) {
         resetForm();
+        onOpenChange(false);
       }
     } finally {
       setIsSaving(false);

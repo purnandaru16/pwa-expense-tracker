@@ -49,7 +49,7 @@ export function createDemoSeedData(): {
     {
       id: 1,
       user_id: DEMO_USER_ID,
-      name: "Pos Harian",
+      name: "Kantong Harian",
       icon: "wallet",
       color: "#F97316",
       rollover_enabled: false,
@@ -61,7 +61,7 @@ export function createDemoSeedData(): {
     {
       id: 2,
       user_id: DEMO_USER_ID,
-      name: "Pos Rumah Tangga",
+      name: "Kantong Rumah Tangga",
       icon: "home",
       color: "#14B8A6",
       rollover_enabled: false,
@@ -73,7 +73,7 @@ export function createDemoSeedData(): {
     {
       id: 3,
       user_id: DEMO_USER_ID,
-      name: "Pos Tabungan",
+      name: "Kantong Tabungan",
       icon: "piggy-bank",
       color: "#10B981",
       rollover_enabled: true,
@@ -130,7 +130,7 @@ export function createDemoSeedData(): {
       allocated_amount: 1000000,
       updated_at: nowIso,
     },
-    // Previous month allocations (Pos Tabungan carries over Rp 1.000.000 -> shows rollover badge)
+    // Previous month allocations (Kantong Tabungan carries over Rp 1.000.000 -> shows rollover badge)
     {
       user_id: DEMO_USER_ID,
       pocket_id: 1,

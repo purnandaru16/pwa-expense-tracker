@@ -1,4 +1,5 @@
 import {
+  Baby,
   BookOpen,
   Briefcase,
   Car,
@@ -41,6 +42,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   briefcase: Briefcase,
   plane: Plane,
   "shield-check": ShieldCheck,
+  baby: Baby,
 };
 
 export function CategoryIcon({

@@ -101,6 +101,7 @@ export const CATEGORY_ICON_OPTIONS = [
 export const POCKET_ICON_OPTIONS = [
   "wallet",
   "home",
+  "baby",
   "utensils",
   "piggy-bank",
   "shield-check",
@@ -112,7 +113,6 @@ export const POCKET_ICON_OPTIONS = [
   "gift",
   "gamepad-2",
   "sparkles",
-  "tag",
 ] as const;
 
 export const CATEGORY_COLOR_OPTIONS = [

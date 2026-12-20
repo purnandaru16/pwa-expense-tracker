@@ -54,13 +54,13 @@ function normalizeAllocation(row: Record<string, unknown>): PocketAllocation {
 function validatePocketInput(input: BudgetPocketInput): string | null {
   const name = input.name.trim();
   if (!name || name.length > 50) {
-    return "Nama pos wajib diisi (maksimal 50 karakter).";
+    return "Nama kantong wajib diisi (maksimal 50 karakter).";
   }
   if (!input.icon.trim() || input.icon.length > 30) {
-    return "Ikon pos tidak valid.";
+    return "Ikon kantong tidak valid.";
   }
   if (!/^#[0-9A-Fa-f]{6}$/.test(input.color)) {
-    return "Warna pos harus berupa kode hex.";
+    return "Warna kantong harus berupa kode hex.";
   }
   return null;
 }
@@ -124,7 +124,7 @@ export async function createPocket(
     .single();
 
   if (error || !data) {
-    return { success: false, error: error?.message ?? "Gagal menambah pos." };
+    return { success: false, error: error?.message ?? "Gagal menambah kantong." };
   }
 
   revalidatePath("/");
@@ -171,7 +171,7 @@ export async function updatePocket(
     .single();
 
   if (error || !data) {
-    return { success: false, error: error?.message ?? "Gagal memperbarui pos." };
+    return { success: false, error: error?.message ?? "Gagal memperbarui kantong." };
   }
 
   revalidatePath("/");
@@ -251,7 +251,7 @@ export async function upsertPocketAllocation(
   }
 
   if (!Number.isInteger(pocketId) || pocketId <= 0) {
-    return { success: false, error: "Pos tidak valid." };
+    return { success: false, error: "Kantong tidak valid." };
   }
   if (!isValidMonthStr(budgetMonth)) {
     return { success: false, error: "Format bulan harus YYYY-MM." };
@@ -289,7 +289,7 @@ export async function upsertPocketAllocation(
   if (error || !data) {
     return {
       success: false,
-      error: error?.message ?? "Gagal menyimpan alokasi pos.",
+      error: error?.message ?? "Gagal menyimpan alokasi kantong.",
     };
   }
 

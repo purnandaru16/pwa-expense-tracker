@@ -152,7 +152,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="text-xs font-semibold text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t.login.emailLabel}
             </label>
@@ -170,7 +170,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
           <div className="space-y-1.5">
             <label
               htmlFor="password"
-              className="text-xs font-semibold text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t.login.passwordLabel}
             </label>

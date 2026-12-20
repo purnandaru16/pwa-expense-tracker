@@ -410,7 +410,7 @@ export function SettingsView() {
           {/* Scrollable Body */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-1 pb-4 space-y-4">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">
+              <label className="block text-xs font-semibold text-muted-foreground">
                 {t.settings.catNameLabel}
               </label>
               <Input
@@ -431,7 +431,7 @@ export function SettingsView() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">
+              <label className="block text-xs font-semibold text-muted-foreground">
                 {t.settings.catIconLabel}
               </label>
               <div className="grid grid-cols-7 gap-2">
@@ -458,10 +458,10 @@ export function SettingsView() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">
+              <label className="block text-xs font-semibold text-muted-foreground">
                 {t.settings.catColorLabel}
               </label>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2.5 py-1.5 px-1">
                 {CATEGORY_COLOR_OPTIONS.map((hex) => {
                   const active = catColor === hex;
                   return (
