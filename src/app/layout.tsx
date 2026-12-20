@@ -13,7 +13,13 @@ import { getTodayDateStr } from "@/lib/format";
 import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/lib/i18n";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import type { Category, Transaction } from "@/lib/types";
+import type {
+  BudgetPocket,
+  Category,
+  Income,
+  PocketAllocation,
+  Transaction,
+} from "@/lib/types";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -68,6 +74,9 @@ async function loadInitialData(): Promise<{
   mode: "supabase" | "demo";
   userEmail: string | null;
   categories: Category[];
+  pockets: BudgetPocket[];
+  incomes: Income[];
+  allocations: PocketAllocation[];
   transactions: Transaction[];
   zeroSpendDates: string[];
 }> {
@@ -76,6 +85,9 @@ async function loadInitialData(): Promise<{
       mode: "demo",
       userEmail: null,
       categories: [],
+      pockets: [],
+      incomes: [],
+      allocations: [],
       transactions: [],
       zeroSpendDates: [],
     };
@@ -92,29 +104,49 @@ async function loadInitialData(): Promise<{
         mode: "supabase",
         userEmail: null,
         categories: [],
+        pockets: [],
+        incomes: [],
+        allocations: [],
         transactions: [],
         zeroSpendDates: [],
       };
     }
 
-    const [catRes, txRes, logRes] = await Promise.all([
-      supabase
-        .from("categories")
-        .select("*")
-        .or(`user_id.is.null,user_id.eq.${user.id}`)
-        .order("id", { ascending: true }),
-      supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("transaction_date", { ascending: false })
-        .order("id", { ascending: false }),
-      supabase
-        .from("daily_logs")
-        .select("log_date")
-        .eq("user_id", user.id)
-        .eq("is_zero_spend", true),
-    ]);
+    const [catRes, txRes, logRes, pocketRes, incomeRes, allocRes] =
+      await Promise.all([
+        supabase
+          .from("categories")
+          .select("*")
+          .or(`user_id.is.null,user_id.eq.${user.id}`)
+          .order("id", { ascending: true }),
+        supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("transaction_date", { ascending: false })
+          .order("id", { ascending: false }),
+        supabase
+          .from("daily_logs")
+          .select("log_date")
+          .eq("user_id", user.id)
+          .eq("is_zero_spend", true),
+        supabase
+          .from("budget_pockets")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("sort_order", { ascending: true })
+          .order("id", { ascending: true }),
+        supabase
+          .from("incomes")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("income_date", { ascending: false })
+          .order("id", { ascending: false }),
+        supabase
+          .from("pocket_allocations")
+          .select("*")
+          .eq("user_id", user.id),
+      ]);
 
     const categories: Category[] = (catRes.data ?? []).map((c) => ({
       id: Number(c.id),
@@ -129,6 +161,10 @@ async function loadInitialData(): Promise<{
       id: Number(tx.id),
       user_id: String(tx.user_id),
       category_id: Number(tx.category_id),
+      pocket_id:
+        tx.pocket_id === null || tx.pocket_id === undefined
+          ? null
+          : Number(tx.pocket_id),
       amount: Number(tx.amount),
       transaction_date: String(tx.transaction_date),
       note: tx.note === null || tx.note === undefined ? null : String(tx.note),
@@ -138,10 +174,55 @@ async function loadInitialData(): Promise<{
 
     const zeroSpendDates = (logRes.data ?? []).map((l) => String(l.log_date));
 
+    // Gracefully default to empty arrays if migration 0003_budget_pockets.sql hasn't been run yet
+    const pockets: BudgetPocket[] = pocketRes.error
+      ? []
+      : (pocketRes.data ?? []).map((p) => ({
+          id: Number(p.id),
+          user_id: String(p.user_id),
+          name: String(p.name),
+          icon: String(p.icon),
+          color: String(p.color),
+          rollover_enabled: Boolean(p.rollover_enabled),
+          is_active: Boolean(p.is_active),
+          sort_order: Number(p.sort_order ?? 0),
+          created_at: String(p.created_at),
+          updated_at: String(p.updated_at),
+        }));
+
+    const incomes: Income[] = incomeRes.error
+      ? []
+      : (incomeRes.data ?? []).map((inc) => ({
+          id: Number(inc.id),
+          user_id: String(inc.user_id),
+          amount: Number(inc.amount),
+          income_date: String(inc.income_date),
+          source: String(inc.source),
+          note:
+            inc.note === null || inc.note === undefined
+              ? null
+              : String(inc.note),
+          created_at: String(inc.created_at),
+          updated_at: String(inc.updated_at),
+        }));
+
+    const allocations: PocketAllocation[] = allocRes.error
+      ? []
+      : (allocRes.data ?? []).map((a) => ({
+          user_id: String(a.user_id),
+          pocket_id: Number(a.pocket_id),
+          budget_month: String(a.budget_month),
+          allocated_amount: Number(a.allocated_amount),
+          updated_at: String(a.updated_at),
+        }));
+
     return {
       mode: "supabase",
       userEmail: user.email ?? null,
       categories,
+      pockets,
+      incomes,
+      allocations,
       transactions,
       zeroSpendDates,
     };
@@ -150,6 +231,9 @@ async function loadInitialData(): Promise<{
       mode: "supabase",
       userEmail: null,
       categories: [],
+      pockets: [],
+      incomes: [],
+      allocations: [],
       transactions: [],
       zeroSpendDates: [],
     };
@@ -190,6 +274,9 @@ export default async function RootLayout({
                 userEmail={initialData.userEmail}
                 todayStr={todayStr}
                 initialCategories={initialData.categories}
+                initialPockets={initialData.pockets}
+                initialIncomes={initialData.incomes}
+                initialAllocations={initialData.allocations}
                 initialTransactions={initialData.transactions}
                 initialZeroSpendDates={initialData.zeroSpendDates}
               >

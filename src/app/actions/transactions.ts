@@ -19,11 +19,29 @@ import type {
   TransactionInput,
 } from "@/lib/types";
 
+function isMissingPocketColumnError(error: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    (msg.includes("pocket_id") &&
+      (msg.includes("column") || msg.includes("schema cache")))
+  );
+}
+
 function normalizeTransaction(row: Record<string, unknown>): Transaction {
   return {
     id: Number(row.id),
     user_id: String(row.user_id),
     category_id: Number(row.category_id),
+    pocket_id:
+      row.pocket_id === null || row.pocket_id === undefined
+        ? null
+        : Number(row.pocket_id),
     amount: Number(row.amount),
     transaction_date: String(row.transaction_date),
     note: row.note === null || row.note === undefined ? null : String(row.note),
@@ -70,17 +88,35 @@ export async function addTransaction(
     return { success: false, error: "Sesi login telah berakhir." };
   }
 
-  const { data, error } = await supabase
+  const pocketId =
+    input.pocket_id === null || input.pocket_id === undefined
+      ? null
+      : Number(input.pocket_id);
+
+  const basePayload = {
+    user_id: user.id,
+    category_id: input.category_id,
+    amount: Math.round(input.amount),
+    transaction_date: input.transaction_date,
+    note: input.note?.trim() || null,
+  };
+
+  let { data, error } = await supabase
     .from("transactions")
-    .insert({
-      user_id: user.id,
-      category_id: input.category_id,
-      amount: Math.round(input.amount),
-      transaction_date: input.transaction_date,
-      note: input.note?.trim() || null,
-    })
+    .insert({ ...basePayload, pocket_id: pocketId })
     .select("*")
     .single();
+
+  // Graceful fallback if migration 0003_budget_pockets.sql hasn't been run yet
+  if (error && isMissingPocketColumnError(error)) {
+    const retry = await supabase
+      .from("transactions")
+      .insert(basePayload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error || !data) {
     return { success: false, error: error?.message ?? "Gagal menyimpan transaksi." };
@@ -94,6 +130,7 @@ export async function addTransaction(
     .eq("log_date", input.transaction_date);
 
   revalidatePath("/");
+  revalidatePath("/pockets");
   revalidatePath("/reports");
 
   return { success: true, data: normalizeTransaction(data as Record<string, unknown>) };
@@ -121,18 +158,37 @@ export async function updateTransaction(
     return { success: false, error: "Sesi login telah berakhir." };
   }
 
-  const { data, error } = await supabase
+  const pocketId =
+    input.pocket_id === null || input.pocket_id === undefined
+      ? null
+      : Number(input.pocket_id);
+
+  const basePayload = {
+    category_id: input.category_id,
+    amount: Math.round(input.amount),
+    transaction_date: input.transaction_date,
+    note: input.note?.trim() || null,
+  };
+
+  let { data, error } = await supabase
     .from("transactions")
-    .update({
-      category_id: input.category_id,
-      amount: Math.round(input.amount),
-      transaction_date: input.transaction_date,
-      note: input.note?.trim() || null,
-    })
+    .update({ ...basePayload, pocket_id: pocketId })
     .eq("id", id)
     .eq("user_id", user.id)
     .select("*")
     .single();
+
+  if (error && isMissingPocketColumnError(error)) {
+    const retry = await supabase
+      .from("transactions")
+      .update(basePayload)
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error || !data) {
     return { success: false, error: error?.message ?? "Gagal memperbarui transaksi." };
@@ -145,6 +201,7 @@ export async function updateTransaction(
     .eq("log_date", input.transaction_date);
 
   revalidatePath("/");
+  revalidatePath("/pockets");
   revalidatePath("/reports");
 
   return { success: true, data: normalizeTransaction(data as Record<string, unknown>) };
@@ -175,6 +232,7 @@ export async function deleteTransaction(id: number): Promise<ActionResult> {
   }
 
   revalidatePath("/");
+  revalidatePath("/pockets");
   revalidatePath("/reports");
 
   return { success: true };

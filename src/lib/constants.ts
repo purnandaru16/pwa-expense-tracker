@@ -98,6 +98,23 @@ export const CATEGORY_ICON_OPTIONS = [
   "book-open",
 ] as const;
 
+export const POCKET_ICON_OPTIONS = [
+  "wallet",
+  "home",
+  "utensils",
+  "piggy-bank",
+  "shield-check",
+  "shopping-bag",
+  "car",
+  "briefcase",
+  "plane",
+  "heart-pulse",
+  "gift",
+  "gamepad-2",
+  "sparkles",
+  "tag",
+] as const;
+
 export const CATEGORY_COLOR_OPTIONS = [
   "#F97316", // Orange
   "#8B5CF6", // Violet

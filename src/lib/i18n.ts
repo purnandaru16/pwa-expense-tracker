@@ -52,6 +52,7 @@ export interface TranslationDict {
   nav: {
     ariaLabel: string;
     expenses: string;
+    pockets: string;
     reports: string;
     settings: string;
     addPill: string;
@@ -89,6 +90,8 @@ export interface TranslationDict {
     showAllTx: string;
     emptyHintPrefix: string;
     emptyHintSuffix: string;
+    allPockets: string;
+    noPocket: string;
   };
   quickAdd: {
     editTitle: string;
@@ -100,6 +103,7 @@ export interface TranslationDict {
     deleteDigitAria: string;
     saveChanges: string;
     saveExpense: string;
+    noPocket: string;
   };
   detailDrawer: {
     title: string;
@@ -313,6 +317,90 @@ export interface TranslationDict {
     catDeleted: string;
     catDeleteFailed: string;
     demoReset: string;
+    pocketNameRequired: string;
+    pocketCreated: (name: string) => string;
+    pocketCreateFailed: string;
+    pocketUpdated: string;
+    pocketUpdateFailed: string;
+    pocketArchived: string;
+    pocketDeleted: string;
+    pocketDeleteFailed: string;
+    allocationSaved: string;
+    allocationSaveFailed: string;
+    allocationsCopied: (count: number) => string;
+    allocationsCopyEmpty: string;
+    allocationsCopyFailed: string;
+    incomeAmountRequired: string;
+    incomeSourceRequired: string;
+    incomeSaved: (amount: string) => string;
+    incomeSaveFailed: string;
+    incomeUpdated: string;
+    incomeUpdateFailed: string;
+    incomeDeleted: string;
+    incomeDeleteFailed: string;
+  };
+  pockets: {
+    title: string;
+    unassignedLabel: string;
+    overAllocatedLabel: string;
+    totalIncomeLabel: string;
+    allocatedLabel: string;
+    addIncomeBtn: string;
+    copyPrevMonthBtn: string;
+    sectionTitle: string;
+    addPocketBtn: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    rolloverBadge: string;
+    resetBadge: string;
+    remainingLabel: string;
+    overBudgetLabel: string;
+    spentOfLabel: (spent: string, available: string) => string;
+    carryOverLabel: (amount: string) => string;
+    setAllocationBtn: string;
+    noPocketCardTitle: string;
+    noPocketCardDesc: (count: number) => string;
+    // Income Drawer
+    incomeDrawerTitle: string;
+    incomeDrawerDesc: string;
+    incomeAmountLabel: string;
+    incomeSourceLabel: string;
+    incomeSourcePlaceholder: string;
+    incomeNotePlaceholder: string;
+    incomeSaveBtn: string;
+    incomeUpdateBtn: string;
+    incomeListTitle: string;
+    incomeEmpty: string;
+    incomeNewBtn: string;
+    // Pocket Form Drawer
+    pocketAddTitle: string;
+    pocketEditTitle: string;
+    pocketDrawerDesc: string;
+    pocketNameLabel: string;
+    pocketNamePlaceholder: string;
+    pocketIconLabel: string;
+    pocketColorLabel: string;
+    rolloverLabel: string;
+    rolloverDesc: string;
+    pocketSaveBtn: string;
+    pocketDeleteBtn: string;
+    // Allocation Drawer
+    allocDrawerTitle: string;
+    allocDrawerDesc: (monthLabel: string) => string;
+    allocRemainingHint: (amount: string) => string;
+    fillRemainingBtn: string;
+    clearZeroBtn: string;
+    allocSaveBtn: string;
+    // Detail Drawer
+    detailEditPocket: string;
+    detailSetAlloc: string;
+    detailAllocated: string;
+    detailCarryOver: string;
+    detailSpent: string;
+    detailRemaining: string;
+    detailTxTitle: string;
+    detailEmptyTx: string;
+    detailAddTxBtn: string;
   };
 }
 
@@ -321,6 +409,7 @@ export const translations: Record<Locale, TranslationDict> = {
     nav: {
       ariaLabel: "Navigasi Utama",
       expenses: "Transaksi",
+      pockets: "Pos",
       reports: "Laporan",
       settings: "Pengaturan",
       addPill: "Catat",
@@ -358,6 +447,8 @@ export const translations: Record<Locale, TranslationDict> = {
       showAllTx: "Tampilkan semua transaksi",
       emptyHintPrefix: "Tekan tombol",
       emptyHintSuffix: "di bawah untuk mulai mencatat.",
+      allPockets: "Semua",
+      noPocket: "Tanpa Pos",
     },
     quickAdd: {
       editTitle: "Edit Pengeluaran",
@@ -370,6 +461,7 @@ export const translations: Record<Locale, TranslationDict> = {
       deleteDigitAria: "Hapus digit",
       saveChanges: "Simpan Perubahan",
       saveExpense: "Simpan Transaksi",
+      noPocket: "Tanpa Pos",
     },
     detailDrawer: {
       title: "Detail Transaksi",
@@ -593,12 +685,96 @@ export const translations: Record<Locale, TranslationDict> = {
       catDeleted: "Kategori dihapus",
       catDeleteFailed: "Gagal menghapus kategori",
       demoReset: "Data demo berhasil dikembalikan",
+      pocketNameRequired: "Nama pos wajib diisi",
+      pocketCreated: (name) => `Pos "${name}" dibuat`,
+      pocketCreateFailed: "Gagal membuat pos",
+      pocketUpdated: "Pos diperbarui",
+      pocketUpdateFailed: "Gagal memperbarui pos",
+      pocketArchived: "Pos dinonaktifkan (masih memiliki riwayat)",
+      pocketDeleted: "Pos dihapus",
+      pocketDeleteFailed: "Gagal menghapus pos",
+      allocationSaved: "Alokasi pos disimpan",
+      allocationSaveFailed: "Gagal menyimpan alokasi pos",
+      allocationsCopied: (count) => `Alokasi ${count} pos disalin dari bulan lalu`,
+      allocationsCopyEmpty: "Belum ada alokasi di bulan sebelumnya",
+      allocationsCopyFailed: "Gagal menyalin alokasi bulan lalu",
+      incomeAmountRequired: "Masukkan nominal pemasukan lebih dari Rp 0",
+      incomeSourceRequired: "Sumber pemasukan wajib diisi",
+      incomeSaved: (amount) => `Pemasukan tersimpan • ${amount}`,
+      incomeSaveFailed: "Gagal menyimpan pemasukan",
+      incomeUpdated: "Pemasukan diperbarui",
+      incomeUpdateFailed: "Gagal memperbarui pemasukan",
+      incomeDeleted: "Pemasukan dihapus",
+      incomeDeleteFailed: "Gagal menghapus pemasukan",
+    },
+    pockets: {
+      title: "Pos Budget",
+      unassignedLabel: "Belum Dialokasikan",
+      overAllocatedLabel: "Melebihi Pemasukan",
+      totalIncomeLabel: "Total Pemasukan",
+      allocatedLabel: "Dialokasikan",
+      addIncomeBtn: "Pemasukan",
+      copyPrevMonthBtn: "Salin Bulan Lalu",
+      sectionTitle: "Daftar Pos",
+      addPocketBtn: "Tambah Pos",
+      emptyTitle: "Belum ada pos budget",
+      emptyDesc:
+        "Buat pos seperti Pos Harian, Rumah Tangga, atau Tabungan untuk memecah pemasukan bulanan.",
+      rolloverBadge: "Rollover",
+      resetBadge: "Reset",
+      remainingLabel: "Sisa",
+      overBudgetLabel: "Lebih",
+      spentOfLabel: (spent, available) => `${spent} dari ${available}`,
+      carryOverLabel: (amount) => `Sisa bln lalu: ${amount}`,
+      setAllocationBtn: "Alokasi",
+      noPocketCardTitle: "Pengeluaran Tanpa Pos",
+      noPocketCardDesc: (count) => `${count} transaksi belum masuk pos`,
+      incomeDrawerTitle: "Kelola Pemasukan",
+      incomeDrawerDesc:
+        "Catat pemasukan bulan ini untuk dipecah ke masing-masing pos budget.",
+      incomeAmountLabel: "Nominal Pemasukan",
+      incomeSourceLabel: "Sumber",
+      incomeSourcePlaceholder: "Misal: Gaji, Bonus, Freelance...",
+      incomeNotePlaceholder: "Catatan... (opsional)",
+      incomeSaveBtn: "Simpan Pemasukan",
+      incomeUpdateBtn: "Simpan Perubahan",
+      incomeListTitle: "Daftar Pemasukan Bulan Ini",
+      incomeEmpty: "Belum ada pemasukan di bulan ini.",
+      incomeNewBtn: "Tambah Baru",
+      pocketAddTitle: "Tambah Pos Budget",
+      pocketEditTitle: "Edit Pos Budget",
+      pocketDrawerDesc: "Atur nama, ikon, warna, dan perilaku sisa saldo bulanan.",
+      pocketNameLabel: "Nama Pos",
+      pocketNamePlaceholder: "Misal: Pos Harian, Rumah, Anak...",
+      pocketIconLabel: "Ikon",
+      pocketColorLabel: "Warna",
+      rolloverLabel: "Bawa sisa ke bulan depan",
+      rolloverDesc:
+        "OFF = reset tiap bulan (default). ON = sisa bulan lalu otomatis menambah saldo bulan berikutnya.",
+      pocketSaveBtn: "Simpan Pos",
+      pocketDeleteBtn: "Hapus Pos",
+      allocDrawerTitle: "Atur Alokasi",
+      allocDrawerDesc: (monthLabel) => `Pecahan anggaran untuk ${monthLabel}`,
+      allocRemainingHint: (amount) => `Belum dialokasikan: ${amount}`,
+      fillRemainingBtn: "Isi Sisa",
+      clearZeroBtn: "Rp 0",
+      allocSaveBtn: "Simpan Alokasi",
+      detailEditPocket: "Edit Pos",
+      detailSetAlloc: "Alokasi",
+      detailAllocated: "Alokasi",
+      detailCarryOver: "Sisa Bln Lalu",
+      detailSpent: "Terpakai",
+      detailRemaining: "Sisa Pos",
+      detailTxTitle: "Transaksi Pos Ini",
+      detailEmptyTx: "Belum ada pengeluaran di pos ini pada bulan ini.",
+      detailAddTxBtn: "Catat di Pos Ini",
     },
   },
   en: {
     nav: {
       ariaLabel: "Main Navigation",
       expenses: "Expenses",
+      pockets: "Pockets",
       reports: "Reports",
       settings: "Settings",
       addPill: "Add",
@@ -636,6 +812,8 @@ export const translations: Record<Locale, TranslationDict> = {
       showAllTx: "Show all transactions",
       emptyHintPrefix: "Tap the",
       emptyHintSuffix: "button below to start tracking.",
+      allPockets: "All",
+      noPocket: "No Pocket",
     },
     quickAdd: {
       editTitle: "Edit Expense",
@@ -648,6 +826,7 @@ export const translations: Record<Locale, TranslationDict> = {
       deleteDigitAria: "Delete digit",
       saveChanges: "Save Changes",
       saveExpense: "Save Expense",
+      noPocket: "No Pocket",
     },
     detailDrawer: {
       title: "Transaction Details",
@@ -877,6 +1056,90 @@ export const translations: Record<Locale, TranslationDict> = {
       catDeleted: "Category deleted",
       catDeleteFailed: "Failed to delete category",
       demoReset: "Demo data restored",
+      pocketNameRequired: "Pocket name is required",
+      pocketCreated: (name) => `Pocket "${name}" created`,
+      pocketCreateFailed: "Failed to create pocket",
+      pocketUpdated: "Pocket updated",
+      pocketUpdateFailed: "Failed to update pocket",
+      pocketArchived: "Pocket archived (still has history)",
+      pocketDeleted: "Pocket deleted",
+      pocketDeleteFailed: "Failed to delete pocket",
+      allocationSaved: "Pocket allocation saved",
+      allocationSaveFailed: "Failed to save allocation",
+      allocationsCopied: (count) => `Copied ${count} pocket allocations from last month`,
+      allocationsCopyEmpty: "No allocations found in previous month",
+      allocationsCopyFailed: "Failed to copy previous month allocations",
+      incomeAmountRequired: "Enter an income amount greater than Rp 0",
+      incomeSourceRequired: "Income source is required",
+      incomeSaved: (amount) => `Income saved • ${amount}`,
+      incomeSaveFailed: "Failed to save income",
+      incomeUpdated: "Income updated",
+      incomeUpdateFailed: "Failed to update income",
+      incomeDeleted: "Income deleted",
+      incomeDeleteFailed: "Failed to delete income",
+    },
+    pockets: {
+      title: "Budget Pockets",
+      unassignedLabel: "Ready to Assign",
+      overAllocatedLabel: "Over-Allocated",
+      totalIncomeLabel: "Total Income",
+      allocatedLabel: "Allocated",
+      addIncomeBtn: "Income",
+      copyPrevMonthBtn: "Copy Last Month",
+      sectionTitle: "Your Pockets",
+      addPocketBtn: "Add Pocket",
+      emptyTitle: "No budget pockets yet",
+      emptyDesc:
+        "Create pockets like Daily, Household, or Savings to split your monthly income.",
+      rolloverBadge: "Rollover",
+      resetBadge: "Reset",
+      remainingLabel: "Left",
+      overBudgetLabel: "Over",
+      spentOfLabel: (spent, available) => `${spent} of ${available}`,
+      carryOverLabel: (amount) => `Carry-over: ${amount}`,
+      setAllocationBtn: "Allocate",
+      noPocketCardTitle: "Unassigned Expenses",
+      noPocketCardDesc: (count) =>
+        `${count} ${count === 1 ? "transaction" : "transactions"} without a pocket`,
+      incomeDrawerTitle: "Manage Income",
+      incomeDrawerDesc:
+        "Record your income for this month to split across your budget pockets.",
+      incomeAmountLabel: "Income Amount",
+      incomeSourceLabel: "Source",
+      incomeSourcePlaceholder: "e.g., Salary, Bonus, Freelance...",
+      incomeNotePlaceholder: "Note... (optional)",
+      incomeSaveBtn: "Save Income",
+      incomeUpdateBtn: "Save Changes",
+      incomeListTitle: "This Month's Income",
+      incomeEmpty: "No income recorded for this month yet.",
+      incomeNewBtn: "Add New",
+      pocketAddTitle: "Add Budget Pocket",
+      pocketEditTitle: "Edit Budget Pocket",
+      pocketDrawerDesc: "Set a name, icon, color, and monthly balance rule.",
+      pocketNameLabel: "Pocket Name",
+      pocketNamePlaceholder: "e.g., Daily, Household, Kids...",
+      pocketIconLabel: "Icon",
+      pocketColorLabel: "Color",
+      rolloverLabel: "Roll over unused balance",
+      rolloverDesc:
+        "OFF = reset every month (default). ON = unused balance carries over to next month.",
+      pocketSaveBtn: "Save Pocket",
+      pocketDeleteBtn: "Delete Pocket",
+      allocDrawerTitle: "Set Allocation",
+      allocDrawerDesc: (monthLabel) => `Budget split for ${monthLabel}`,
+      allocRemainingHint: (amount) => `Ready to assign: ${amount}`,
+      fillRemainingBtn: "Fill Left",
+      clearZeroBtn: "Rp 0",
+      allocSaveBtn: "Save Allocation",
+      detailEditPocket: "Edit",
+      detailSetAlloc: "Allocate",
+      detailAllocated: "Allocated",
+      detailCarryOver: "Carry-Over",
+      detailSpent: "Spent",
+      detailRemaining: "Remaining",
+      detailTxTitle: "Transactions in This Pocket",
+      detailEmptyTx: "No expenses recorded in this pocket this month.",
+      detailAddTxBtn: "Add Expense Here",
     },
   },
 };

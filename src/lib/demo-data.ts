@@ -1,11 +1,25 @@
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
-import { getTodayDateStr, shiftDate, shiftMonth, getDaysInMonth } from "@/lib/format";
-import type { Category, Transaction } from "@/lib/types";
+import {
+  getDaysInMonth,
+  getTodayDateStr,
+  shiftDate,
+  shiftMonth,
+} from "@/lib/format";
+import type {
+  BudgetPocket,
+  Category,
+  Income,
+  PocketAllocation,
+  Transaction,
+} from "@/lib/types";
 
 export const DEMO_USER_ID = "demo-user-local";
 
 export function createDemoSeedData(): {
   categories: Category[];
+  pockets: BudgetPocket[];
+  incomes: Income[];
+  allocations: PocketAllocation[];
   transactions: Transaction[];
   zeroSpendDates: string[];
 } {
@@ -29,16 +43,129 @@ export function createDemoSeedData(): {
   };
 
   const nowIso = new Date().toISOString();
+
+  // 3 demo pockets: Harian (reset), Rumah Tangga (reset), Tabungan (rollover ON)
+  const pockets: BudgetPocket[] = [
+    {
+      id: 1,
+      user_id: DEMO_USER_ID,
+      name: "Pos Harian",
+      icon: "wallet",
+      color: "#F97316",
+      rollover_enabled: false,
+      is_active: true,
+      sort_order: 0,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 2,
+      user_id: DEMO_USER_ID,
+      name: "Pos Rumah Tangga",
+      icon: "home",
+      color: "#14B8A6",
+      rollover_enabled: false,
+      is_active: true,
+      sort_order: 1,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 3,
+      user_id: DEMO_USER_ID,
+      name: "Pos Tabungan",
+      icon: "piggy-bank",
+      color: "#10B981",
+      rollover_enabled: true,
+      is_active: true,
+      sort_order: 2,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+  ];
+
+  const incomes: Income[] = [
+    {
+      id: 1,
+      user_id: DEMO_USER_ID,
+      amount: 5000000,
+      income_date: `${currentMonth}-01`,
+      source: "Gaji Bulanan",
+      note: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 2,
+      user_id: DEMO_USER_ID,
+      amount: 5000000,
+      income_date: prevDate(1),
+      source: "Gaji Bulanan",
+      note: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+  ];
+
+  // Leave Rp 500.000 unassigned in current month so the "Belum Dialokasikan" flow is immediately visible.
+  const allocations: PocketAllocation[] = [
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 1,
+      budget_month: currentMonth,
+      allocated_amount: 1500000,
+      updated_at: nowIso,
+    },
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 2,
+      budget_month: currentMonth,
+      allocated_amount: 2000000,
+      updated_at: nowIso,
+    },
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 3,
+      budget_month: currentMonth,
+      allocated_amount: 1000000,
+      updated_at: nowIso,
+    },
+    // Previous month allocations (Pos Tabungan carries over Rp 1.000.000 -> shows rollover badge)
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 1,
+      budget_month: prevMonth,
+      allocated_amount: 1500000,
+      updated_at: nowIso,
+    },
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 2,
+      budget_month: prevMonth,
+      allocated_amount: 2000000,
+      updated_at: nowIso,
+    },
+    {
+      user_id: DEMO_USER_ID,
+      pocket_id: 3,
+      budget_month: prevMonth,
+      allocated_amount: 1000000,
+      updated_at: nowIso,
+    },
+  ];
+
   let nextId = 1;
   const makeTx = (
     date: string,
     categoryId: number,
     amount: number,
-    note: string
+    note: string,
+    pocketId: number | null
   ): Transaction => ({
     id: nextId++,
     user_id: DEMO_USER_ID,
     category_id: categoryId,
+    pocket_id: pocketId,
     amount,
     transaction_date: date,
     note,
@@ -48,46 +175,45 @@ export function createDemoSeedData(): {
 
   // Intentionally leave today empty so the Zero-Spend Day contextual banner appears immediately.
   const transactions: Transaction[] = [
-    // Current month (or trailing recent days if early in the month)
-    makeTx(clampCurrentDay(1), 2, 24000, "Kopi Susu Gula Aren"),
-    makeTx(clampCurrentDay(1), 1, 32000, "Makan Siang Nasi Padang"),
-    makeTx(clampCurrentDay(2), 3, 45000, "Isi Bensin Pertamax"),
-    makeTx(clampCurrentDay(2), 1, 48000, "Sate Ayam + Lontong"),
-    makeTx(clampCurrentDay(3), 3, 58000, "GrabCar ke Kantor"),
-    makeTx(clampCurrentDay(3), 2, 28000, "Matcha Latte Sore"),
-    makeTx(clampCurrentDay(5), 4, 285000, "Belanja Bulanan Minimarket"),
-    makeTx(clampCurrentDay(6), 1, 115000, "Makan Malam Ramen"),
-    makeTx(clampCurrentDay(9), 6, 75000, "Potong Rambut"),
+    makeTx(clampCurrentDay(1), 2, 24000, "Kopi Susu Gula Aren", 1),
+    makeTx(clampCurrentDay(1), 1, 32000, "Makan Siang Nasi Padang", 1),
+    makeTx(clampCurrentDay(2), 3, 45000, "Isi Bensin Pertamax", 1),
+    makeTx(clampCurrentDay(2), 1, 48000, "Sate Ayam + Lontong", 1),
+    makeTx(clampCurrentDay(3), 3, 58000, "GrabCar ke Kantor", 1),
+    makeTx(clampCurrentDay(3), 2, 28000, "Matcha Latte Sore", 1),
+    makeTx(clampCurrentDay(5), 4, 285000, "Belanja Bulanan Minimarket", 2),
+    makeTx(clampCurrentDay(6), 1, 115000, "Makan Malam Ramen", 1),
+    // Intentionally leave 1 transaction without pocket to demonstrate optional pocket assignment
+    makeTx(clampCurrentDay(9), 6, 75000, "Potong Rambut", null),
   ];
 
-  // Ensure bills/routine appear in current month on a past day (not today)
   if (currentDay > 5) {
     transactions.push(
-      makeTx(`${currentMonth}-02`, 5, 420000, "Tagihan Internet & Listrik")
+      makeTx(`${currentMonth}-02`, 5, 420000, "Tagihan Internet & Listrik", 2)
     );
   } else if (currentDay > 1) {
     transactions.push(
-      makeTx(`${currentMonth}-01`, 5, 420000, "Tagihan Internet & Listrik")
+      makeTx(`${currentMonth}-01`, 5, 420000, "Tagihan Internet & Listrik", 2)
     );
   } else {
-    transactions.push(makeTx(prevDate(28), 5, 420000, "Tagihan Internet & Listrik"));
+    transactions.push(
+      makeTx(prevDate(28), 5, 420000, "Tagihan Internet & Listrik", 2)
+    );
   }
 
-  // Previous month sample transactions (for testing month switcher)
+  // Previous month transactions
   transactions.push(
-    makeTx(prevDate(26), 1, 95000, "Ayam Bakar & Es Teh"),
-    makeTx(prevDate(23), 4, 310000, "Kebutuhan Rumah Tangga"),
-    makeTx(prevDate(19), 3, 120000, "Top Up E-Money & Tol"),
-    makeTx(prevDate(14), 2, 35000, "Es Kopi & Croissant"),
-    makeTx(prevDate(5), 5, 410000, "Tagihan Internet & Listrik")
+    makeTx(prevDate(26), 1, 95000, "Ayam Bakar & Es Teh", 1),
+    makeTx(prevDate(23), 4, 310000, "Kebutuhan Rumah Tangga", 2),
+    makeTx(prevDate(19), 3, 120000, "Top Up E-Money & Tol", 1),
+    makeTx(prevDate(14), 2, 35000, "Es Kopi & Croissant", 1),
+    makeTx(prevDate(5), 5, 410000, "Tagihan Internet & Listrik", 2)
   );
 
-  // Guard: never let any seed transaction land on today
   const filteredTransactions = transactions.filter(
     (tx) => tx.transaction_date !== today
   );
 
-  // Deduplicate zero-spend dates and ensure none collide with transactions or today
   const txDates = new Set(filteredTransactions.map((tx) => tx.transaction_date));
   const candidateZeroDates = [
     clampCurrentDay(4),
@@ -102,8 +228,12 @@ export function createDemoSeedData(): {
 
   return {
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-    transactions: filteredTransactions.sort((a, b) =>
-      b.transaction_date.localeCompare(a.transaction_date) || b.id - a.id
+    pockets,
+    incomes,
+    allocations,
+    transactions: filteredTransactions.sort(
+      (a, b) =>
+        b.transaction_date.localeCompare(a.transaction_date) || b.id - a.id
     ),
     zeroSpendDates,
   };

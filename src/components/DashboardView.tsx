@@ -33,12 +33,14 @@ export function DashboardView() {
     todayStr,
     activeMonth,
     setActiveMonth,
+    activePockets,
     buildMonthlyReport,
     hasTodayTransaction,
     isTodayZeroSpend,
     markZeroSpend,
     unmarkZeroSpend,
     getCategoryById,
+    getPocketById,
     openQuickAdd,
   } = useExpenseStore();
   const { locale, t, getCategoryName } = useI18n();
@@ -46,6 +48,10 @@ export function DashboardView() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
     null
   );
+  // "all" = no pocket filter, "none" = unassigned transactions (pocket_id === null), number = specific pocket
+  const [selectedPocketFilter, setSelectedPocketFilter] = useState<
+    "all" | "none" | number
+  >("all");
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [isUpdatingZero, setIsUpdatingZero] = useState(false);
 
@@ -66,11 +72,19 @@ export function DashboardView() {
   const isCurrentMonth = activeMonth === todayStr.slice(0, 7);
 
   const visibleTransactions = useMemo(() => {
-    if (!selectedCategoryId) return report.transactions;
-    return report.transactions.filter(
-      (tx) => tx.category_id === selectedCategoryId
-    );
-  }, [report.transactions, selectedCategoryId]);
+    return report.transactions.filter((tx) => {
+      if (selectedCategoryId && tx.category_id !== selectedCategoryId) {
+        return false;
+      }
+      if (selectedPocketFilter === "none") {
+        return tx.pocket_id === null;
+      }
+      if (typeof selectedPocketFilter === "number") {
+        return tx.pocket_id === selectedPocketFilter;
+      }
+      return true;
+    });
+  }, [report.transactions, selectedCategoryId, selectedPocketFilter]);
 
   const groupedTransactions = useMemo(() => {
     const map = new Map<
@@ -222,6 +236,65 @@ export function DashboardView() {
 
       {/* Grouped Transaction List */}
       <section className="space-y-4">
+        {/* Optional Pocket Filter Bar (shown only when user has pockets) */}
+        {isReady && activePockets.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+            <button
+              type="button"
+              onClick={() => setSelectedPocketFilter("all")}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                selectedPocketFilter === "all"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              {t.dashboard.allPockets}
+            </button>
+            {activePockets.map((pocket) => {
+              const isSelected = selectedPocketFilter === pocket.id;
+              return (
+                <button
+                  key={pocket.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedPocketFilter(isSelected ? "all" : pocket.id)
+                  }
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: isSelected
+                        ? "currentColor"
+                        : pocket.color,
+                    }}
+                  />
+                  <span>{pocket.name}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedPocketFilter(
+                  selectedPocketFilter === "none" ? "all" : "none"
+                )
+              }
+              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                selectedPocketFilter === "none"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              {t.dashboard.noPocket}
+            </button>
+          </div>
+        )}
+
         {!isReady ? (
           <div className="space-y-3">
             {[1, 2].map((idx) => (
@@ -234,15 +307,18 @@ export function DashboardView() {
         ) : groupedTransactions.length === 0 ? (
           <div className="rounded-2xl p-8 text-center border border-dashed border-border bg-card/50">
             <p className="text-sm font-medium text-muted-foreground">
-              {selectedCategoryId
+              {selectedCategoryId || selectedPocketFilter !== "all"
                 ? t.dashboard.emptyCategory
                 : t.dashboard.emptyMonth}
             </p>
             <p className="text-xs mt-1 text-muted-foreground">
-              {selectedCategoryId ? (
+              {selectedCategoryId || selectedPocketFilter !== "all" ? (
                 <button
                   type="button"
-                  onClick={() => setSelectedCategoryId(null)}
+                  onClick={() => {
+                    setSelectedCategoryId(null);
+                    setSelectedPocketFilter("all");
+                  }}
                   className="font-semibold text-foreground underline underline-offset-2 cursor-pointer"
                 >
                   {t.dashboard.showAllTx}
@@ -271,6 +347,7 @@ export function DashboardView() {
               <Card className="overflow-hidden">
                 {group.items.map((tx, idx) => {
                   const cat = getCategoryById(tx.category_id);
+                  const pocket = getPocketById(tx.pocket_id);
                   const catLabel = getCategoryName(cat);
                   return (
                     <div key={tx.id}>
@@ -294,8 +371,22 @@ export function DashboardView() {
                             <p className="text-sm font-medium truncate">
                               {tx.note?.trim() || catLabel}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {catLabel}
+                            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 truncate">
+                              <span>{catLabel}</span>
+                              {pocket && (
+                                <>
+                                  <span>•</span>
+                                  <span className="inline-flex items-center gap-1 truncate">
+                                    <span
+                                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                                      style={{ backgroundColor: pocket.color }}
+                                    />
+                                    <span className="truncate">
+                                      {pocket.name}
+                                    </span>
+                                  </span>
+                                </>
+                              )}
                             </p>
                           </div>
                         </div>

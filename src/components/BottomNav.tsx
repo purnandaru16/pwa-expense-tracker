@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, Home, Plus, Settings } from "lucide-react";
+import { ChartColumn, Home, Plus, Settings, Wallet } from "lucide-react";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
 import { useI18n } from "@/components/LanguageProvider";
 
@@ -17,6 +17,7 @@ export function BottomNav() {
 
   const navItems = [
     { href: "/", label: t.nav.expenses, icon: Home },
+    { href: "/pockets", label: t.nav.pockets, icon: Wallet },
     { href: "/reports", label: t.nav.reports, icon: ChartColumn },
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ] as const;
@@ -40,7 +41,7 @@ export function BottomNav() {
         {/* Frosted 3-tab Bottom Bar */}
         <nav
           aria-label={t.nav.ariaLabel}
-          className="pointer-events-auto border-t border-border/80 bg-background/90 backdrop-blur-xl px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around"
+          className="pointer-events-auto border-t border-border/80 bg-background/90 backdrop-blur-xl px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1"
         >
           {navItems.map((item) => {
             const IconComp = item.icon;
@@ -53,7 +54,7 @@ export function BottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center gap-1 px-4 py-1 rounded-xl transition-colors touch-manipulation ${
+                className={`flex flex-col items-center gap-1 py-1 rounded-xl transition-colors touch-manipulation ${
                   isActive
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground/80"

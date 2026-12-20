@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Briefcase,
   Car,
   Coffee,
   Gamepad2,
@@ -7,11 +8,15 @@ import {
   HeartPulse,
   Home,
   Package,
+  PiggyBank,
+  Plane,
   Receipt,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Tag,
   Utensils,
+  Wallet,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +36,11 @@ const ICON_MAP: Record<string, LucideIcon> = {
   gift: Gift,
   "gamepad-2": Gamepad2,
   "book-open": BookOpen,
+  wallet: Wallet,
+  "piggy-bank": PiggyBank,
+  briefcase: Briefcase,
+  plane: Plane,
+  "shield-check": ShieldCheck,
 };
 
 export function CategoryIcon({

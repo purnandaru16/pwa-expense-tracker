@@ -16,6 +16,19 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [1.2.0] - 2026-12-20
+
+### Added
+- **Pos Budget (Budget Pockets) & Pecah Pemasukan (Opsi A — terpisah dari Kategori):**
+  - Halaman baru **`Pos` / `Pockets`** (`/pockets`) pada navigasi bawah 4 tab (`Transaksi | Pos | Laporan | Pengaturan`) untuk mencatat pemasukan bulanan, memantau saldo **Belum Dialokasikan**, dan memecah anggaran ke masing-masing pos.
+  - **Reset vs Rollover per Pos:** default tiap pos adalah **Reset bulanan**, namun user dapat mengaktifkan toggle **Bawa sisa ke bulan depan** (*Rollover*) secara individual pada setiap pos.
+  - Tombol **Salin Bulan Lalu** untuk menduplikasi alokasi bulan sebelumnya dengan cepat.
+  - **Pocket Detail Drawer** menampilkan riwayat transaksi khusus pos tersebut beserta tombol **Catat di Pos Ini** (otomatis *pre-select* pos di `QuickAddDrawer`).
+  - Integrasi opsional `pocket_id` di `QuickAddDrawer`, filter cepat per pos di Dashboard (`/`), dan label pos pada detail transaksi (transaksi lama tanpa pos tetap aman sebagai *Tanpa Pos*).
+  - Migrasi SQL non-breaking `supabase/migrations/0003_budget_pockets.sql` (`budget_pockets`, `incomes`, `pocket_allocations`, kolom nullable `transactions.pocket_id` + RLS) beserta fallback aman bila migrasi belum dijalankan, Mode Demo Lokal, dan dukungan penuh `ID` & `EN`.
+
+---
+
 ## [1.1.0] - 2026-12-20
 
 ### Added

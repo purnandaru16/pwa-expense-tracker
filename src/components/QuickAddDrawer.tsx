@@ -35,7 +35,9 @@ export function QuickAddDrawer() {
     isQuickAddOpen,
     closeQuickAdd,
     editingTransaction,
+    defaultQuickAddPocketId,
     activeCategories,
+    activePockets,
     activeMonth,
     todayStr,
     addTransaction,
@@ -47,6 +49,7 @@ export function QuickAddDrawer() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number>(
     activeCategories[0]?.id ?? 1
   );
+  const [selectedPocketId, setSelectedPocketId] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [dateStr, setDateStr] = useState(todayStr);
   const [isSaving, setIsSaving] = useState(false);
@@ -86,6 +89,7 @@ export function QuickAddDrawer() {
     if (editingTransaction) {
       setAmountDigits(String(Math.round(editingTransaction.amount)));
       setSelectedCategoryId(editingTransaction.category_id);
+      setSelectedPocketId(editingTransaction.pocket_id);
       setNote(editingTransaction.note ?? "");
       setDateStr(editingTransaction.transaction_date);
     } else {
@@ -93,13 +97,21 @@ export function QuickAddDrawer() {
       setSelectedCategoryId(
         activeCategories[1]?.id ?? activeCategories[0]?.id ?? 1
       );
+      setSelectedPocketId(defaultQuickAddPocketId ?? null);
       setNote("");
       const currentMonth = todayStr.slice(0, 7);
       setDateStr(
         activeMonth === currentMonth ? todayStr : `${activeMonth}-01`
       );
     }
-  }, [isQuickAddOpen, editingTransaction, activeCategories, activeMonth, todayStr]);
+  }, [
+    isQuickAddOpen,
+    editingTransaction,
+    defaultQuickAddPocketId,
+    activeCategories,
+    activeMonth,
+    todayStr,
+  ]);
 
   const handleNumpadPress = useCallback((key: (typeof NUMPAD_KEYS)[number]) => {
     setAmountDigits((prev) => {
@@ -125,6 +137,7 @@ export function QuickAddDrawer() {
     try {
       const payload = {
         category_id: selectedCategoryId,
+        pocket_id: selectedPocketId,
         amount: numericAmount,
         transaction_date: dateStr,
         note: note.trim() || null,
@@ -143,6 +156,7 @@ export function QuickAddDrawer() {
   }, [
     amountDigits,
     selectedCategoryId,
+    selectedPocketId,
     dateStr,
     note,
     editingTransaction,
@@ -249,6 +263,51 @@ export function QuickAddDrawer() {
               );
             })}
           </div>
+
+          {/* Optional Pocket Selector Row (shown only when user has pockets) */}
+          {activePockets.length > 0 && (
+            <div
+              data-vaul-no-drag
+              className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 touch-pan-x"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedPocketId(null)}
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                  selectedPocketId === null
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                {t.quickAdd.noPocket}
+              </button>
+              {activePockets.map((pocket) => {
+                const isSelected = selectedPocketId === pocket.id;
+                return (
+                  <button
+                    key={pocket.id}
+                    type="button"
+                    onClick={() => setSelectedPocketId(pocket.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: isSelected
+                          ? "currentColor"
+                          : pocket.color,
+                      }}
+                    />
+                    <span>{pocket.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Note Input (>=16px text-base anti Safari iOS zoom) + Date Pill */}
           <div className="flex items-center gap-2">

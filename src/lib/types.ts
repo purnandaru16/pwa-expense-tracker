@@ -11,11 +11,66 @@ export interface Transaction {
   id: number;
   user_id: string;
   category_id: number;
+  pocket_id: number | null;
   amount: number;
   transaction_date: string; // YYYY-MM-DD
   note: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface BudgetPocket {
+  id: number;
+  user_id: string;
+  name: string;
+  icon: string;
+  color: string;
+  rollover_enabled: boolean;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Income {
+  id: number;
+  user_id: string;
+  amount: number;
+  income_date: string; // YYYY-MM-DD
+  source: string;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PocketAllocation {
+  user_id: string;
+  pocket_id: number;
+  budget_month: string; // YYYY-MM
+  allocated_amount: number;
+  updated_at: string;
+}
+
+export interface PocketMonthlySummary {
+  pocket: BudgetPocket;
+  allocated: number;
+  carryOver: number;
+  available: number;
+  spent: number;
+  remaining: number;
+  percentage: number;
+  txCount: number;
+}
+
+export interface MonthlyPocketOverview {
+  month: string;
+  totalIncome: number;
+  totalAllocated: number;
+  unassigned: number;
+  pocketSummaries: PocketMonthlySummary[];
+  unassignedPocketSpent: number;
+  unassignedPocketTxCount: number;
+  hasPreviousMonthAllocations: boolean;
 }
 
 export interface DailyLog {
@@ -58,8 +113,23 @@ export interface UserProfile {
 
 export interface TransactionInput {
   category_id: number;
+  pocket_id?: number | null;
   amount: number;
   transaction_date: string; // YYYY-MM-DD
+  note?: string | null;
+}
+
+export interface BudgetPocketInput {
+  name: string;
+  icon: string;
+  color: string;
+  rollover_enabled: boolean;
+}
+
+export interface IncomeInput {
+  amount: number;
+  income_date: string; // YYYY-MM-DD
+  source: string;
   note?: string | null;
 }
 

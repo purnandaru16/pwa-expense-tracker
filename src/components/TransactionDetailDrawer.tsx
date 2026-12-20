@@ -24,7 +24,7 @@ export function TransactionDetailDrawer({
   transaction,
   onClose,
 }: TransactionDetailDrawerProps) {
-  const { getCategoryById, todayStr, openQuickAdd, deleteTransaction } =
+  const { getCategoryById, getPocketById, todayStr, openQuickAdd, deleteTransaction } =
     useExpenseStore();
   const { locale, t, getCategoryName } = useI18n();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -32,6 +32,7 @@ export function TransactionDetailDrawer({
   const category = transaction
     ? getCategoryById(transaction.category_id)
     : null;
+  const pocket = transaction ? getPocketById(transaction.pocket_id) : null;
   const categoryLabel = category ? getCategoryName(category) : "";
 
   const handleEdit = () => {
@@ -101,6 +102,15 @@ export function TransactionDetailDrawer({
                     locale
                   )}
                 </p>
+                {pocket && (
+                  <span className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary text-[10px] font-semibold text-foreground/80">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: pocket.color }}
+                    />
+                    {pocket.name}
+                  </span>
+                )}
               </div>
               <p className="text-lg font-bold tabular-nums shrink-0">
                 {formatRupiah(transaction.amount)}
