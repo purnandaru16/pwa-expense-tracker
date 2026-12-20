@@ -30,7 +30,10 @@ export function ReportsView() {
   const [pocketFilter, setPocketFilter] = useState<ReportPocketFilter>("all");
 
   const monthOverview = useMemo(
-    () => buildMonthlyPocketOverview(activeMonth),
+    () =>
+      buildMonthlyPocketOverview(activeMonth, {
+        includeArchivedWithTransactions: true,
+      }),
     [buildMonthlyPocketOverview, activeMonth]
   );
 
@@ -140,7 +143,12 @@ export function ReportsView() {
                       : item.pocket.color,
                   }}
                 />
-                <span>{item.pocket.name}</span>
+                <span>
+                  {item.pocket.name}
+                  {!item.pocket.is_active
+                    ? ` (${t.pockets.archivedBadge})`
+                    : ""}
+                </span>
               </button>
             );
           })}
@@ -318,6 +326,14 @@ export function ReportsView() {
                       ? t.pockets.rolloverBadge
                       : t.pockets.resetBadge}
                   </Badge>
+                  {!focusedSummary.pocket.is_active && (
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] px-1.5 py-0 shrink-0 text-muted-foreground"
+                    >
+                      {t.pockets.archivedBadge}
+                    </Badge>
+                  )}
                 </div>
                 {focusedSummary.carryOver !== 0 ? (
                   <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
@@ -538,6 +554,14 @@ export function ReportsView() {
                                   className="text-[9px] px-1.5 py-0 shrink-0"
                                 >
                                   {t.pockets.rolloverBadge}
+                                </Badge>
+                              )}
+                              {!item.pocket.is_active && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[9px] px-1.5 py-0 shrink-0 text-muted-foreground"
+                                >
+                                  {t.pockets.archivedBadge}
                                 </Badge>
                               )}
                             </div>

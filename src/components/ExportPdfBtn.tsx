@@ -170,7 +170,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
         t.exportPdf.summaryPocketHeading,
         ...overview.pocketSummaries.map((item) =>
           t.exportPdf.summaryPocketLine(
-            item.pocket.name,
+            item.pocket.is_active
+              ? item.pocket.name
+              : `${item.pocket.name} (${t.pockets.archivedBadge})`,
             formatRupiah(item.spent),
             formatRupiah(item.available),
             item.remaining < 0
@@ -402,13 +404,18 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                     <tbody className="divide-y divide-zinc-100">
                       {overview.pocketSummaries.map((item) => {
                         const isOver = item.remaining < 0;
+                        const tags: string[] = [];
+                        if (item.pocket.rollover_enabled) {
+                          tags.push(t.pockets.rolloverBadge);
+                        }
+                        if (!item.pocket.is_active) {
+                          tags.push(t.pockets.archivedBadge);
+                        }
                         return (
                           <tr key={item.pocket.id}>
                             <td className="py-1 pr-1.5 font-medium">
                               {item.pocket.name}
-                              {item.pocket.rollover_enabled
-                                ? ` (${t.pockets.rolloverBadge})`
-                                : ""}
+                              {tags.length > 0 ? ` (${tags.join(", ")})` : ""}
                             </td>
                             <td className="py-1 text-right tabular-nums text-zinc-500 whitespace-nowrap">
                               {formatRupiah(item.available)}

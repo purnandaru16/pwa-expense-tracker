@@ -99,7 +99,10 @@ interface ExpenseStoreContextValue {
     month: string,
     pocketFilter?: ReportPocketFilter
   ) => MonthlyReportData;
-  buildMonthlyPocketOverview: (month: string) => MonthlyPocketOverview;
+  buildMonthlyPocketOverview: (
+    month: string,
+    options?: { includeArchivedWithTransactions?: boolean }
+  ) => MonthlyPocketOverview;
   addTransaction: (input: TransactionInput) => Promise<boolean>;
   updateTransaction: (id: number, input: TransactionInput) => Promise<boolean>;
   deleteTransaction: (id: number) => Promise<boolean>;
@@ -476,7 +479,11 @@ export function ExpenseStoreProvider({
   }, []);
 
   const buildMonthlyPocketOverview = useCallback(
-    (month: string): MonthlyPocketOverview => {
+    (
+      month: string,
+      options?: { includeArchivedWithTransactions?: boolean }
+    ): MonthlyPocketOverview => {
+      const includeArchived = Boolean(options?.includeArchivedWithTransactions);
       const monthStart = `${month}-01`;
       const prevMonth = shiftMonth(month, -1);
 
@@ -541,14 +548,21 @@ export function ExpenseStoreProvider({
         }
       }
 
-      const visiblePockets = pockets
-        .filter(
-          (p) =>
-            p.is_active ||
-            (monthAllocMap.get(p.id) ?? 0) > 0 ||
-            (monthSpentMap.get(p.id)?.count ?? 0) > 0
-        )
-        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+      const visiblePockets = includeArchived
+        ? pockets
+            .filter(
+              (p) => p.is_active || (monthSpentMap.get(p.id)?.count ?? 0) > 0
+            )
+            .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        : activePockets;
+      const visibleIds = new Set(visiblePockets.map((p) => p.id));
+
+      for (const [pocketId, spentInfo] of monthSpentMap.entries()) {
+        if (!visibleIds.has(pocketId)) {
+          unassignedPocketSpent += spentInfo.total;
+          unassignedPocketTxCount += spentInfo.count;
+        }
+      }
 
       let totalAllocated = 0;
       const pocketSummaries: PocketMonthlySummary[] = visiblePockets.map(
@@ -604,7 +618,12 @@ export function ExpenseStoreProvider({
       month: string,
       pocketFilter: ReportPocketFilter = "all"
     ): MonthlyReportData => {
-      const pocketOverview = buildMonthlyPocketOverview(month);
+      const pocketOverview = buildMonthlyPocketOverview(month, {
+        includeArchivedWithTransactions: true,
+      });
+      const visiblePocketIds = new Set(
+        pocketOverview.pocketSummaries.map((s) => s.pocket.id)
+      );
       const allMonthTxs = transactions
         .filter((tx) => tx.transaction_date.startsWith(month))
         .sort(
@@ -622,7 +641,8 @@ export function ExpenseStoreProvider({
           ? allMonthTxs
           : pocketFilter === "unassigned"
           ? allMonthTxs.filter(
-              (tx) => tx.pocket_id === null || !pocketMap.has(tx.pocket_id)
+              (tx) =>
+                tx.pocket_id === null || !visiblePocketIds.has(tx.pocket_id)
             )
           : allMonthTxs.filter((tx) => tx.pocket_id === pocketFilter);
 
@@ -717,7 +737,6 @@ export function ExpenseStoreProvider({
       transactions,
       zeroSpendDates,
       todayStr,
-      pocketMap,
       getCategoryById,
       getPocketById,
     ]
@@ -1158,16 +1177,23 @@ export function ExpenseStoreProvider({
   const deletePocket = useCallback(
     async (id: number): Promise<boolean> => {
       if (mode === "demo") {
-        const isReferenced =
-          transactions.some((tx) => tx.pocket_id === id) ||
-          allocations.some((a) => a.pocket_id === id);
+        const isReferenced = transactions.some((tx) => tx.pocket_id === id);
         const updatedPockets = isReferenced
           ? pockets.map((p) =>
               p.id === id ? { ...p, is_active: false } : p
             )
           : pockets.filter((p) => p.id !== id);
+        const updatedAllocations = isReferenced
+          ? allocations
+          : allocations.filter((a) => a.pocket_id !== id);
         setPockets(updatedPockets);
-        persistDemo({ pockets: updatedPockets });
+        if (!isReferenced) {
+          setAllocations(updatedAllocations);
+        }
+        persistDemo({
+          pockets: updatedPockets,
+          allocations: updatedAllocations,
+        });
         toast.success(
           isReferenced ? t.toasts.pocketArchived : t.toasts.pocketDeleted
         );
@@ -1186,6 +1212,9 @@ export function ExpenseStoreProvider({
           ? prev.map((p) => (p.id === id ? { ...p, is_active: false } : p))
           : prev.filter((p) => p.id !== id)
       );
+      if (!archived) {
+        setAllocations((prev) => prev.filter((a) => a.pocket_id !== id));
+      }
       toast.success(archived ? t.toasts.pocketArchived : t.toasts.pocketDeleted);
       router.refresh();
       return true;

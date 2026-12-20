@@ -396,6 +396,7 @@ export interface TranslationDict {
     emptyDesc: string;
     rolloverBadge: string;
     resetBadge: string;
+    archivedBadge: string;
     remainingLabel: string;
     overBudgetLabel: string;
     spentOfLabel: (spent: string, available: string) => string;
@@ -794,6 +795,7 @@ export const translations: Record<Locale, TranslationDict> = {
         "Buat kantong seperti Kantong Harian, Rumah Tangga, atau Tabungan untuk memecah pemasukan bulanan.",
       rolloverBadge: "Rollover",
       resetBadge: "Reset",
+      archivedBadge: "Nonaktif",
       remainingLabel: "Sisa",
       overBudgetLabel: "Lebih",
       spentOfLabel: (spent, available) => `${spent} dari ${available}`,
@@ -1194,6 +1196,7 @@ export const translations: Record<Locale, TranslationDict> = {
         "Create pockets like Daily, Household, or Savings to split your monthly income.",
       rolloverBadge: "Rollover",
       resetBadge: "Reset",
+      archivedBadge: "Archived",
       remainingLabel: "Left",
       overBudgetLabel: "Over",
       spentOfLabel: (spent, available) => `${spent} of ${available}`,

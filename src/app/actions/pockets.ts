@@ -198,21 +198,17 @@ export async function deletePocket(
     return { success: false, error: "Sesi login telah berakhir." };
   }
 
-  const [txCountRes, allocCountRes] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("pocket_id", id),
-    supabase
-      .from("pocket_allocations")
-      .select("pocket_id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("pocket_id", id),
-  ]);
+  const { count: txCount, error: txCheckError } = await supabase
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("pocket_id", id);
 
-  const isReferenced =
-    (txCountRes.count ?? 0) > 0 || (allocCountRes.count ?? 0) > 0;
+  if (txCheckError) {
+    return { success: false, error: txCheckError.message };
+  }
+
+  const isReferenced = (txCount ?? 0) > 0;
 
   if (isReferenced) {
     const { error } = await supabase
@@ -238,6 +234,7 @@ export async function deletePocket(
 
   revalidatePath("/");
   revalidatePath("/pockets");
+  revalidatePath("/reports");
   return { success: true, data: { archived: isReferenced } };
 }
 

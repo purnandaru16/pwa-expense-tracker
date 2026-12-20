@@ -16,6 +16,15 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [1.3.1] - 2026-12-20
+
+### Fixed
+- Memperbaiki regresi kantong nonaktif yang ikut muncul kembali di halaman **Kantong** (`/pockets`): `buildMonthlyPocketOverview` kembali hanya menampilkan kantong aktif (`is_active = true`) secara default, sehingga alokasi kantong yang dinonaktifkan kembali ke *Belum Dialokasikan*.
+- Membatasi tampilan kantong nonaktif di **Laporan** (`/reports`), **PDF**, dan **Salin Ringkasan** hanya jika kantong tersebut benar-benar memiliki transaksi pada bulan yang dipilih, lengkap dengan label **`Nonaktif` / `Archived`**.
+- Memperbaiki logika `deletePocket` (mode Supabase & Demo) agar kantong tanpa riwayat transaksi langsung dihapus permanen beserta alokasinya (tidak lagi diarsipkan hanya karena pernah memiliki alokasi).
+
+---
+
 ## [1.3.0] - 2026-12-20
 
 ### Added

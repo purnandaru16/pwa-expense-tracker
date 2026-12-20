@@ -213,9 +213,13 @@ export function generateMonthlyReportPdf(
 
     const rowIsOver: boolean[] = [];
     const pocketRows: string[][] = overview.pocketSummaries.map((item) => {
-      const baseName = item.pocket.rollover_enabled
-        ? `${item.pocket.name} (${t.pockets.rolloverBadge})`
-        : item.pocket.name;
+      const tags: string[] = [];
+      if (item.pocket.rollover_enabled) tags.push(t.pockets.rolloverBadge);
+      if (!item.pocket.is_active) tags.push(t.pockets.archivedBadge);
+      const baseName =
+        tags.length > 0
+          ? `${item.pocket.name} (${tags.join(", ")})`
+          : item.pocket.name;
       const nameCell =
         item.pocket.rollover_enabled && item.carryOver !== 0
           ? `${baseName}\n${
