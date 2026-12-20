@@ -1,7 +1,9 @@
+import packageJson from "../../package.json";
 import type { Category } from "@/lib/types";
 
 export const APP_TIMEZONE = "Asia/Jakarta";
 export const APP_NAME = "CatatUang";
+export const APP_VERSION = packageJson.version;
 
 export const MONTH_NAMES = [
   "Januari",

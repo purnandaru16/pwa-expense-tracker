@@ -1,0 +1,49 @@
+# Changelog
+
+Semua perubahan penting pada proyek **CatatUang PWA** dicatat dalam file ini.
+
+Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan penomoran versi menggunakan [Semantic Versioning (SemVer)](https://semver.org/lang/id/):
+- **PATCH** (`v1.0.x`) — perbaikan bug & penyesuaian kecil
+- **MINOR** (`v1.x.0`) — fitur baru yang tetap kompatibel ke belakang
+- **MAJOR** (`vx.0.0`) — perubahan arsitektur besar atau *breaking changes*
+
+---
+
+## [Unreleased]
+
+### Planned / Next
+- Perubahan dan peningkatan berikutnya akan dicatat di sini sebelum dirilis sebagai versi berikutnya.
+
+---
+
+## [1.0.0] - 2026-12-20
+
+Rilis pertama **CatatUang** — Personal Expense Tracker PWA minimalis ala *Dime* untuk **iOS, Android & Web**.
+
+### Added
+- **Inti & UI/UX ala Dime:**
+  - Dashboard bulanan (`/`) dengan navigasi bulan, hero total pengeluaran (`tabular-nums`), dan pengelompokan transaksi per tanggal beserta subtotal harian.
+  - **Stacked Category Bar** interaktif dengan tooltip dan filter kategori.
+  - **Quick Add & Edit Drawer** berbasis `Vaul` dengan custom numpad (`0–9`, `000`, `⌫`), dukungan keyboard desktop, pilihan kategori horizontal scrollable, catatan (`text-base` anti auto-zoom Safari), dan date picker pill.
+  - **Detail Transaksi Drawer** dengan aksi Edit dan Hapus.
+  - Fitur **Zero-Spend Day** kontekstual (muncul saat hari ini belum ada catatan) untuk membisukan reminder harian.
+  - Dukungan **Mode Terang & Mode Gelap** monokrom Zinc (`next-themes` + Tailwind CSS v4).
+- **Database, Auth & Dual-Mode:**
+  - Migrasi SQL Supabase (`supabase/migrations/0001_init.sql`) untuk 4 tabel (`categories`, `transactions`, `daily_logs`, `push_subscriptions`), trigger `updated_at`, kebijakan **Row Level Security (RLS)**, dan *seed* 6 kategori default.
+  - Autentikasi email/password (`/login`) menggunakan `@supabase/ssr` & proteksi rute via `src/middleware.ts`.
+  - Server Actions untuk CRUD transaksi, *zero-spend*, dan pengelolaan kategori kustom (tambah/edit/hapus/nonaktifkan).
+  - Fallback otomatis **Mode Demo Lokal** berbasis `localStorage` saat variabel environment Supabase belum dikonfigurasi.
+- **Laporan & Export:**
+  - Halaman Laporan (`/reports`) dengan 4 kartu KPI, grafik batang pengeluaran harian interaktif, dan ringkasan kategori berprogress bar.
+  - Export laporan PDF client-side (`jsPDF` + `jspdf-autotable`) dengan pratinjau A4 dan **Web Share API** (iOS/Android Share Sheet, fallback `doc.save()`).
+  - Ekspor **CSV** (UTF-8) dan **Salin Ringkasan Teks**.
+- **Smart Reminder & PWA Lintas Platform (iOS & Android):**
+  - Notifikasi harian via **Web Push (`web-push` VAPID)** + **Vercel Cron** (`30 13 * * *` / `20:30 WIB`) di `/api/cron/reminder`, lengkap dengan logika anti-bising dan auto-hapus subscription `410`/`404`.
+  - Service Worker (`public/sw.js`) & manifest (`public/manifest.json`) dengan `display: "standalone"`, `id: "/"`, ikon `any` & `maskable`, dan **App Shortcuts** Android (**Catat** → `/?quickAdd=1`, **Laporan** → `/reports`).
+  - Ikon `badge-72.png` monokrom transparan untuk status bar Android.
+  - `PwaProvider` & `InstallPwaCard` untuk registrasi SW otomatis, prompt install 1-ketuk Android (`beforeinstallprompt`), deteksi mode `standalone`, dan panduan instalasi adaptif iOS/Android.
+  - Penanganan notifikasi uji lintas platform via `registration.showNotification(...)`.
+  - Label versi aplikasi di halaman Pengaturan yang otomatis mengikuti `package.json`.
+
+### Fixed
+- Penanganan keyboard virtual iOS PWA pada seluruh bottom drawer (`Drawer`, `QuickAddDrawer`, drawer kategori di `SettingsView`, dan pratinjau PDF di `ExportPdfBtn`): menonaktifkan `repositionInputs` bawaan Vaul, menambahkan hook `visualViewport` (`resize`/`scroll` + `offsetTop`), menyembunyikan `::after` saat keyboard aktif, struktur header/footer tetap dengan body scrollable, serta menyembunyikan numpad sementara saat mengetik catatan di perangkat sentuh.

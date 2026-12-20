@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import {
+  APP_VERSION,
   CATEGORY_COLOR_OPTIONS,
   CATEGORY_ICON_OPTIONS,
 } from "@/lib/constants";
@@ -308,6 +309,11 @@ export function SettingsView() {
           </li>
         </ul>
       </div>
+
+      {/* Version Indicator */}
+      <p className="text-center text-[11px] text-muted-foreground tabular-nums pt-1">
+        CatatUang v{APP_VERSION}
+      </p>
 
       {/* Category Add / Edit Drawer */}
       <Drawer open={catDrawerOpen} onOpenChange={setCatDrawerOpen}>
