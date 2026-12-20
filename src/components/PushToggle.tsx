@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { useI18n } from "@/components/LanguageProvider";
 import { usePwa } from "@/components/PwaProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { REMINDER_TIME_OPTIONS } from "@/lib/constants";
+import { getReminderPushPayload } from "@/lib/i18n";
 
 const REMINDER_PREF_KEY = "catatuang_reminder_pref_v1";
 
@@ -32,6 +34,7 @@ interface PushPreviewBanner {
 export function PushToggle() {
   const { mode, hasTodayTransaction, isTodayZeroSpend } = useExpenseStore();
   const { platform, isStandalone } = usePwa();
+  const { locale, t } = useI18n();
   const [enabled, setEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState<string>("20:30");
   const [isBusy, setIsBusy] = useState(false);
@@ -99,24 +102,18 @@ export function PushToggle() {
     if (mode === "demo") {
       setEnabled(nextEnabled);
       savePref(nextEnabled, reminderTime);
-      toast.success(
-        nextEnabled
-          ? "Smart Reminder (Simulasi) aktif"
-          : "Smart Reminder dinonaktifkan"
-      );
+      toast.success(nextEnabled ? t.push.demoOnToast : t.push.demoOffToast);
       return;
     }
 
     if (nextEnabled) {
       if (typeof Notification === "undefined") {
-        toast.error("Browser ini belum mendukung Web Push Notification.");
+        toast.error(t.push.unsupportedToast);
         return;
       }
 
       if (isIosNonStandalone) {
-        toast.error(
-          "Tambahkan ke Home Screen terlebih dahulu via Safari → Share → Add to Home Screen."
-        );
+        toast.error(t.push.iosNonStandaloneToast);
         return;
       }
 
@@ -125,18 +122,18 @@ export function PushToggle() {
         // Direct user gesture call required by iOS Safari 16.4+
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          toast.error("Izin notifikasi ditolak di pengaturan perangkat.");
+          toast.error(t.push.permissionDeniedToast);
           return;
         }
 
         const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
         if (!vapidKey) {
-          toast.error("NEXT_PUBLIC_VAPID_PUBLIC_KEY belum dikonfigurasi.");
+          toast.error(t.push.missingVapidToast);
           return;
         }
 
         if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-          toast.error("Perangkat tidak mendukung PushManager.");
+          toast.error(t.push.noPushManagerToast);
           return;
         }
 
@@ -151,22 +148,22 @@ export function PushToggle() {
         const res = await fetch("/api/push/subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(subscription.toJSON()),
+          body: JSON.stringify({ ...subscription.toJSON(), locale }),
         });
 
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as {
             error?: string;
           };
-          toast.error(data.error ?? "Gagal menyimpan langganan notifikasi.");
+          toast.error(data.error ?? t.push.saveFailedToast);
           return;
         }
 
         setEnabled(true);
         savePref(true, reminderTime);
-        toast.success("Smart Reminder harian diaktifkan");
+        toast.success(t.push.enabledToast);
       } catch {
-        toast.error("Gagal mengaktifkan notifikasi push.");
+        toast.error(t.push.enableErrorToast);
       } finally {
         setIsBusy(false);
       }
@@ -191,9 +188,9 @@ export function PushToggle() {
 
         setEnabled(false);
         savePref(false, reminderTime);
-        toast.success("Smart Reminder dinonaktifkan");
+        toast.success(t.push.disabledToast);
       } catch {
-        toast.error("Gagal menonaktifkan notifikasi push.");
+        toast.error(t.push.disableErrorToast);
       } finally {
         setIsBusy(false);
       }
@@ -204,8 +201,8 @@ export function PushToggle() {
     if (!enabled) {
       setPreviewBanner({
         skipped: true,
-        title: "Pengingat Nonaktif",
-        body: "Aktifkan switch Smart Reminder terlebih dahulu untuk menguji logika reminder.",
+        title: t.push.previewOffTitle,
+        body: t.push.previewOffBody,
       });
       return;
     }
@@ -213,8 +210,8 @@ export function PushToggle() {
     if (hasTodayTransaction) {
       setPreviewBanner({
         skipped: true,
-        title: `Cron ${reminderTime} WIB — Dilewati`,
-        body: "Kamu sudah mencatat pengeluaran hari ini. Notifikasi tidak dikirim (anti-bising).",
+        title: t.push.previewSkippedTxTitle(reminderTime),
+        body: t.push.previewSkippedTxBody,
       });
       return;
     }
@@ -222,15 +219,13 @@ export function PushToggle() {
     if (isTodayZeroSpend) {
       setPreviewBanner({
         skipped: true,
-        title: `Cron ${reminderTime} WIB — Dilewati`,
-        body: "Hari ini ditandai Zero-Spend Day. Notifikasi otomatis dibisukan.",
+        title: t.push.previewSkippedZeroTitle(reminderTime),
+        body: t.push.previewSkippedZeroBody,
       });
       return;
     }
 
-    const title = "CatatUang";
-    const body =
-      "Belum ada catatan pengeluaran hari ini. Lupa catat atau lagi hemat?";
+    const { title, body } = getReminderPushPayload(locale);
 
     setPreviewBanner({ skipped: false, title, body });
 
@@ -280,10 +275,9 @@ export function PushToggle() {
             <Bell className="w-4 h-4" />
           </div>
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold">Smart Reminder Harian</p>
+            <p className="text-sm font-semibold">{t.push.title}</p>
             <p className="text-xs text-muted-foreground leading-snug">
-              Kirim Web Push hanya jika belum ada transaksi atau belum ditandai
-              Zero-Spend hari ini.
+              {t.push.description}
             </p>
           </div>
         </div>
@@ -291,7 +285,7 @@ export function PushToggle() {
           checked={enabled}
           disabled={isBusy}
           onClick={() => void handleToggle()}
-          aria-label="Toggle Smart Reminder"
+          aria-label={t.push.toggleAria}
         />
       </div>
 
@@ -299,38 +293,35 @@ export function PushToggle() {
       {mode === "demo" && (
         <div className="rounded-xl bg-secondary/70 px-3 py-2 text-[11px] text-muted-foreground flex items-center gap-2">
           <Smartphone className="w-3.5 h-3.5 shrink-0" />
-          <span>
-            Mode Demo Lokal — toggle & tombol uji menjalankan simulasi logika
-            anti-bising.
-          </span>
+          <span>{t.push.demoNote}</span>
         </div>
       )}
 
       {isIosNonStandalone && (
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
-          Untuk Web Push di iOS 16.4+, instal dulu via Safari →{" "}
-          <strong>Share → Add to Home Screen</strong>.
+          {t.push.iosInstallWarningPrefix}{" "}
+          <strong>{t.push.iosInstallWarningAction}</strong>.
         </div>
       )}
 
       {isStandaloneIosSafari && enabled && (
         <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>Terhubung di iOS Home Screen (Standalone Mode).</span>
+          <span>{t.push.iosConnected}</span>
         </div>
       )}
 
       {platform === "android" && enabled && mode === "supabase" && (
         <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>Aktif di Android (Web Push).</span>
+          <span>{t.push.androidConnected}</span>
         </div>
       )}
 
       {/* Reminder time preference */}
       <div className="flex items-center justify-between pt-3 border-t border-border">
         <span className="text-xs font-medium text-muted-foreground">
-          Jadwal Pengingat (WIB)
+          {t.push.scheduleLabel}
         </span>
         <select
           value={reminderTime}
@@ -340,11 +331,11 @@ export function PushToggle() {
           }}
           disabled={!enabled}
           className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-border bg-secondary/60 text-foreground outline-none tabular-nums disabled:opacity-40 cursor-pointer"
-          aria-label="Jadwal pengingat"
+          aria-label={t.push.scheduleAria}
         >
-          {REMINDER_TIME_OPTIONS.map((t) => (
-            <option key={t} value={t}>
-              {t} WIB
+          {REMINDER_TIME_OPTIONS.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt} WIB
             </option>
           ))}
         </select>
@@ -358,10 +349,10 @@ export function PushToggle() {
         className="w-full"
       >
         <Bell className="w-3.5 h-3.5" />
-        Uji Smart Reminder Sekarang
+        {t.push.testBtn}
       </Button>
 
-      {/* iOS-style preview notification banner */}
+      {/* Push preview notification banner */}
       {previewBanner && (
         <div
           className={`rounded-2xl p-3.5 border flex items-start gap-3 transition-all ${
@@ -388,7 +379,9 @@ export function PushToggle() {
               <p className="text-xs font-semibold truncate">
                 {previewBanner.title}
               </p>
-              <span className="text-[10px] opacity-60 shrink-0">Sekarang</span>
+              <span className="text-[10px] opacity-60 shrink-0">
+                {t.push.nowLabel}
+              </span>
             </div>
             <p className="text-xs opacity-85 mt-0.5 leading-snug">
               {previewBanner.body}
@@ -398,7 +391,7 @@ export function PushToggle() {
             type="button"
             onClick={() => setPreviewBanner(null)}
             className="opacity-60 hover:opacity-100 p-0.5 cursor-pointer"
-            aria-label="Tutup pratinjau notifikasi"
+            aria-label={t.push.closePreviewAria}
           >
             <X className="w-3.5 h-3.5" />
           </button>

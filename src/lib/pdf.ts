@@ -1,13 +1,22 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatMonthLabel, formatRupiah } from "@/lib/format";
+import {
+  localizeCategoryName,
+  translations,
+  type Locale,
+} from "@/lib/i18n";
 import type { MonthlyReportData } from "@/lib/types";
 
-export function generateMonthlyReportPdf(report: MonthlyReportData): {
+export function generateMonthlyReportPdf(
+  report: MonthlyReportData,
+  locale: Locale = "id"
+): {
   doc: jsPDF;
   blob: Blob;
   filename: string;
 } {
+  const t = translations[locale];
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -16,14 +25,14 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginX = 14;
-  const monthLabel = formatMonthLabel(report.month);
-  const filename = `Laporan_Pengeluaran_${report.month}.pdf`;
+  const monthLabel = formatMonthLabel(report.month, locale);
+  const filename = `${t.exportPdf.filenamePrefix}_${report.month}.pdf`;
 
   // Header
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(113, 113, 122);
-  doc.text("CATATUANG • LAPORAN PENGELUARAN", marginX, 18);
+  doc.text(t.exportPdf.docHeader, marginX, 18);
 
   doc.setFontSize(20);
   doc.setTextColor(9, 9, 11);
@@ -32,7 +41,7 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(113, 113, 122);
-  doc.text("Total Pengeluaran", pageWidth - marginX, 18, { align: "right" });
+  doc.text(t.exportPdf.totalLabel, pageWidth - marginX, 18, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
@@ -49,9 +58,15 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
   // KPI summary row
   const kpiY = 40;
   const kpiItems = [
-    { label: "Rata-rata / Hari", value: formatRupiah(report.avgPerDay) },
-    { label: "Total Transaksi", value: `${report.txCount} catatan` },
-    { label: "Hari Zero-Spend", value: `${report.zeroSpendCount} hari` },
+    { label: t.exportPdf.avgPerDay, value: formatRupiah(report.avgPerDay) },
+    {
+      label: t.exportPdf.transactionsLabel,
+      value: t.reports.txCountLabel(report.txCount),
+    },
+    {
+      label: t.exportPdf.zeroSpendLabel,
+      value: t.reports.daysUnit(report.zeroSpendCount),
+    },
   ];
   const colW = (pageWidth - marginX * 2) / 3;
   kpiItems.forEach((item, idx) => {
@@ -67,26 +82,33 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
     doc.text(item.value, x, kpiY + 6);
   });
 
-  // Section 1: Ringkasan per Kategori
+  // Section 1: Category Summary
   let currentY = 56;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(63, 63, 70);
-  doc.text("RINGKASAN PER KATEGORI", marginX, currentY);
+  doc.text(t.exportPdf.categorySection, marginX, currentY);
 
   autoTable(doc, {
     startY: currentY + 3,
     margin: { left: marginX, right: marginX },
-    head: [["Kategori", "Transaksi", "Porsi", "Nominal"]],
+    head: [
+      [
+        t.exportPdf.colCategory,
+        t.exportPdf.colTx,
+        t.exportPdf.colShare,
+        t.exportPdf.colAmount,
+      ],
+    ],
     body:
       report.categoryBreakdown.length > 0
         ? report.categoryBreakdown.map((item) => [
-            item.category.name,
+            localizeCategoryName(item.category, locale),
             `${item.count}`,
             `${item.percentage.toFixed(1)}%`,
             formatRupiah(item.total),
           ])
-        : [["Belum ada data", "-", "-", formatRupiah(0)]],
+        : [[t.exportPdf.noDataThisMonth, "-", "-", formatRupiah(0)]],
     theme: "plain",
     styles: {
       fontSize: 9,
@@ -113,26 +135,36 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
     (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable
       ?.finalY ?? currentY + 25;
 
-  // Section 2: Rincian Transaksi
+  // Section 2: Transaction Details
   currentY = lastTableEndY + 12;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(63, 63, 70);
-  doc.text(`RINCIAN TRANSAKSI (${report.txCount})`, marginX, currentY);
+  doc.text(t.exportPdf.detailSection(report.txCount), marginX, currentY);
 
   autoTable(doc, {
     startY: currentY + 3,
     margin: { left: marginX, right: marginX },
-    head: [["Tanggal", "Kategori", "Catatan", "Nominal"]],
+    head: [
+      [
+        t.exportPdf.colDate,
+        t.exportPdf.colCategory,
+        t.exportPdf.colNote,
+        t.exportPdf.colAmount,
+      ],
+    ],
     body:
       report.transactions.length > 0
-        ? report.transactions.map((tx) => [
-            `${tx.transaction_date.slice(8, 10)}/${tx.transaction_date.slice(5, 7)}/${tx.transaction_date.slice(0, 4)}`,
-            tx.category.name,
-            tx.note?.trim() || tx.category.name,
-            formatRupiah(tx.amount),
-          ])
-        : [["-", "-", "Belum ada transaksi bulan ini", formatRupiah(0)]],
+        ? report.transactions.map((tx) => {
+            const catLabel = localizeCategoryName(tx.category, locale);
+            return [
+              `${tx.transaction_date.slice(8, 10)}/${tx.transaction_date.slice(5, 7)}/${tx.transaction_date.slice(0, 4)}`,
+              catLabel,
+              tx.note?.trim() || catLabel,
+              formatRupiah(tx.amount),
+            ];
+          })
+        : [["-", "-", t.exportPdf.noTransactions, formatRupiah(0)]],
     theme: "plain",
     styles: {
       fontSize: 8.5,
@@ -158,11 +190,14 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
   // Footer with page numbers
   const pageCount = doc.getNumberOfPages();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const generatedLabel = `Dibuat dengan CatatUang PWA • ${new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date())}`;
+  const generatedLabel = `${t.exportPdf.footerMadeWith} • ${new Intl.DateTimeFormat(
+    locale === "en" ? "en-US" : "id-ID",
+    {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }
+  ).format(new Date())}`;
 
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
@@ -170,9 +205,12 @@ export function generateMonthlyReportPdf(report: MonthlyReportData): {
     doc.setFontSize(8);
     doc.setTextColor(161, 161, 170);
     doc.text(generatedLabel, marginX, pageHeight - 10);
-    doc.text(`Halaman ${i} / ${pageCount}`, pageWidth - marginX, pageHeight - 10, {
-      align: "right",
-    });
+    doc.text(
+      t.exportPdf.footerPage(i, pageCount),
+      pageWidth - marginX,
+      pageHeight - 10,
+      { align: "right" }
+    );
   }
 
   const blob = doc.output("blob");

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { signIn, signUp } from "@/app/actions/auth";
+import { useI18n } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ interface LoginViewProps {
 
 export function LoginView({ supabaseConfigured }: LoginViewProps) {
   const router = useRouter();
+  const { locale, setLocale, t } = useI18n();
   const [tab, setTab] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,23 +30,23 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
       if (tab === "signin") {
         const res = await signIn({ email, password });
         if (!res.success) {
-          toast.error(res.error ?? "Gagal masuk");
+          toast.error(res.error ?? t.login.signInFailed);
           return;
         }
-        toast.success("Berhasil masuk");
+        toast.success(t.login.signInSuccess);
         router.push("/");
         router.refresh();
       } else {
         const res = await signUp({ email, password });
         if (!res.success) {
-          toast.error(res.error ?? "Gagal mendaftar");
+          toast.error(res.error ?? t.login.signUpFailed);
           return;
         }
         if (res.data?.needsConfirmation) {
-          toast.success("Cek email kamu untuk verifikasi akun.");
+          toast.success(t.login.checkEmailSuccess);
           setTab("signin");
         } else {
-          toast.success("Akun berhasil dibuat");
+          toast.success(t.login.accountCreatedSuccess);
           router.push("/");
           router.refresh();
         }
@@ -55,7 +57,31 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
   };
 
   return (
-    <div className="min-h-[100dvh] px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-center space-y-6">
+    <div className="min-h-[100dvh] px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-center space-y-6 relative">
+      {/* Compact Language Switcher */}
+      <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-5">
+        <div
+          className="inline-flex items-center p-0.5 rounded-lg bg-secondary border border-border/60"
+          role="group"
+          aria-label="Language switcher"
+        >
+          {(["id", "en"] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setLocale(code)}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase transition-all cursor-pointer touch-manipulation ${
+                locale === code
+                  ? "bg-card text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Brand Header */}
       <div className="text-center space-y-2.5">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg">
@@ -64,7 +90,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">CatatUang</h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Pencatat pengeluaran harian minimalis ala Dime
+            {t.login.subtitle}
           </p>
         </div>
       </div>
@@ -75,20 +101,20 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-xs font-semibold">
-                Supabase Belum Dikonfigurasi
+                {t.login.supabaseMissingTitle}
               </p>
               <p className="text-[11px] leading-relaxed opacity-90">
-                Isi <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-                dan{" "}
+                {t.login.supabaseMissingDescBefore}{" "}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
+                {t.login.supabaseMissingDescMid}{" "}
                 <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-                di <code className="font-mono">.env.local</code> untuk
-                mengaktifkan sinkronisasi cloud & auth.
+                {t.login.supabaseMissingDescAfter}
               </p>
             </div>
           </div>
           <Button asChild size="sm" className="w-full">
             <Link href="/">
-              Lanjutkan dalam Mode Demo Lokal
+              {t.login.continueDemo}
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </Button>
@@ -107,7 +133,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
                 : "text-muted-foreground"
             }`}
           >
-            Masuk
+            {t.login.signInTab}
           </button>
           <button
             type="button"
@@ -118,7 +144,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
                 : "text-muted-foreground"
             }`}
           >
-            Daftar
+            {t.login.signUpTab}
           </button>
         </div>
 
@@ -128,14 +154,14 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
               htmlFor="email"
               className="text-xs font-semibold text-muted-foreground"
             >
-              Email
+              {t.login.emailLabel}
             </label>
             <Input
               id="email"
               type="email"
               required
               autoComplete="email"
-              placeholder="kamu@email.com"
+              placeholder={t.login.emailPlaceholder}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -146,7 +172,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
               htmlFor="password"
               className="text-xs font-semibold text-muted-foreground"
             >
-              Password
+              {t.login.passwordLabel}
             </label>
             <Input
               id="password"
@@ -156,7 +182,7 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
               autoComplete={
                 tab === "signin" ? "current-password" : "new-password"
               }
-              placeholder="Minimal 6 karakter"
+              placeholder={t.login.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -169,16 +195,16 @@ export function LoginView({ supabaseConfigured }: LoginViewProps) {
             className="w-full"
           >
             {isLoading
-              ? "Memproses..."
+              ? t.login.processing
               : tab === "signin"
-              ? "Masuk"
-              : "Buat Akun"}
+              ? t.login.signInBtn
+              : t.login.signUpBtn}
           </Button>
         </form>
       </Card>
 
       <p className="text-center text-[11px] text-muted-foreground">
-        Data pengeluaran pribadi dilindungi Supabase Auth & Row Level Security.
+        {t.login.footerNote}
       </p>
     </div>
   );

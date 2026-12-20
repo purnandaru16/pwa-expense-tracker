@@ -16,6 +16,17 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [1.1.0] - 2026-12-20
+
+### Added
+- **Dukungan Bahasa Indonesia (`ID`) & English (`EN`):**
+  - Switcher bahasa **`ID | EN`** di halaman Pengaturan (`/settings`) dan layar Login (`/login`) dengan pergantian instan tanpa reload serta penyimpanan lokal + cookie (`catatuang_locale`).
+  - Terjemahan otomatis 6 kategori default sistem (*Makan & Minum* ↔ *Food & Drink*, *Kopi & Jajan* ↔ *Coffee & Snacks*, *Transportasi* ↔ *Transport*, *Belanja Harian* ↔ *Groceries*, *Tagihan & Rutin* ↔ *Bills & Utilities*, *Lainnya* ↔ *Others*); kategori kustom buatan pengguna tetap memakai nama aslinya.
+  - Lokalisasi format tanggal (`Hari Ini`/`Today`, nama hari & bulan), label seluruh UI/toast, laporan **PDF**, **CSV**, dan **Salin Ringkasan** (mata uang tetap **`Rp`**).
+  - Sinkronisasi bahasa per perangkat untuk **notifikasi Cron Web Push harian** lewat migrasi SQL `supabase/migrations/0002_push_subscription_locale.sql` (dengan fallback aman bila migrasi belum dijalankan).
+
+---
+
 ## [1.0.0] - 2026-12-20
 
 Rilis pertama **CatatUang** — Personal Expense Tracker PWA minimalis ala *Dime* untuk **iOS, Android & Web**.

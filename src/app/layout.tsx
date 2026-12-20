@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { ExpenseStoreProvider } from "@/components/ExpenseStoreProvider";
+import { LanguageProvider } from "@/components/LanguageProvider";
 import { PwaProvider } from "@/components/PwaProvider";
 import { QuickAddDrawer } from "@/components/QuickAddDrawer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { getTodayDateStr } from "@/lib/format";
+import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/lib/i18n";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Transaction } from "@/lib/types";
@@ -158,11 +161,21 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const initialData = await loadInitialData();
+  const [initialData, cookieStore] = await Promise.all([
+    loadInitialData(),
+    cookies(),
+  ]);
+  const initialLocale = normalizeLocale(
+    cookieStore.get(LOCALE_COOKIE_NAME)?.value
+  );
   const todayStr = getTodayDateStr();
 
   return (
-    <html lang="id" suppressHydrationWarning className={inter.variable}>
+    <html
+      lang={initialLocale}
+      suppressHydrationWarning
+      className={inter.variable}
+    >
       <body className="font-sans antialiased bg-background text-foreground">
         <ThemeProvider
           attribute="class"
@@ -170,23 +183,25 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <PwaProvider>
-            <ExpenseStoreProvider
-              mode={initialData.mode}
-              userEmail={initialData.userEmail}
-              todayStr={todayStr}
-              initialCategories={initialData.categories}
-              initialTransactions={initialData.transactions}
-              initialZeroSpendDates={initialData.zeroSpendDates}
-            >
-              <div className="mx-auto min-h-[100dvh] w-full max-w-[460px] bg-background relative">
-                <main>{children}</main>
-                <BottomNav />
-                <QuickAddDrawer />
-              </div>
-              <Toaster />
-            </ExpenseStoreProvider>
-          </PwaProvider>
+          <LanguageProvider initialLocale={initialLocale}>
+            <PwaProvider>
+              <ExpenseStoreProvider
+                mode={initialData.mode}
+                userEmail={initialData.userEmail}
+                todayStr={todayStr}
+                initialCategories={initialData.categories}
+                initialTransactions={initialData.transactions}
+                initialZeroSpendDates={initialData.zeroSpendDates}
+              >
+                <div className="mx-auto min-h-[100dvh] w-full max-w-[460px] bg-background relative">
+                  <main>{children}</main>
+                  <BottomNav />
+                  <QuickAddDrawer />
+                </div>
+                <Toaster />
+              </ExpenseStoreProvider>
+            </PwaProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

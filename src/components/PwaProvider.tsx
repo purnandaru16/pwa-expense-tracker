@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/components/LanguageProvider";
 
 export type PwaPlatform = "ios" | "android" | "other";
 
@@ -31,6 +32,7 @@ interface PwaContextValue {
 const PwaContext = createContext<PwaContextValue | null>(null);
 
 export function PwaProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [platform, setPlatform] = useState<PwaPlatform>("other");
   const [isStandalone, setIsStandalone] = useState(false);
   const [deferredPrompt, setDeferredPrompt] =
@@ -72,7 +74,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const handleAppInstalled = () => {
       setDeferredPrompt(null);
       setIsStandalone(true);
-      toast.success("CatatUang berhasil dipasang!");
+      toast.success(t.toasts.appInstalled);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -86,7 +88,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       );
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
-  }, []);
+  }, [t.toasts.appInstalled]);
 
   const promptInstall = useCallback(async (): Promise<boolean> => {
     if (!deferredPrompt) return false;

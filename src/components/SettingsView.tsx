@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
+  Globe,
   Info,
   LogIn,
   LogOut,
@@ -15,10 +16,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { signOut } from "@/app/actions/auth";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
 import { InstallPwaCard } from "@/components/InstallPwaCard";
+import { useI18n } from "@/components/LanguageProvider";
 import { PushToggle } from "@/components/PushToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,10 +41,12 @@ import {
   CATEGORY_ICON_OPTIONS,
 } from "@/lib/constants";
 import { hexToRgba } from "@/lib/format";
+import { translations, type Locale } from "@/lib/i18n";
 import type { Category } from "@/lib/types";
 
 export function SettingsView() {
   const { resolvedTheme, setTheme } = useTheme();
+  const { locale, setLocale, t, getCategoryName } = useI18n();
   const {
     mode,
     userEmail,
@@ -114,10 +119,16 @@ export function SettingsView() {
   const canModifyCategory = (cat: Category) =>
     mode === "demo" || cat.user_id !== null;
 
+  const handleSwitchLocale = (nextLocale: Locale) => {
+    if (nextLocale === locale) return;
+    setLocale(nextLocale);
+    toast.success(translations[nextLocale].settings.languageChangedToast);
+  };
+
   return (
     <div className="px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-36 space-y-5">
       <header className="pt-2">
-        <h1 className="text-lg font-bold tracking-tight">Pengaturan</h1>
+        <h1 className="text-lg font-bold tracking-tight">{t.settings.title}</h1>
       </header>
 
       {/* Install PWA (otomatis adaptif iOS & Android) */}
@@ -126,11 +137,11 @@ export function SettingsView() {
       {/* Smart Reminder Web Push */}
       <PushToggle />
 
-      {/* Kelola Kategori */}
+      {/* Manage Categories */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <p className="text-xs font-semibold text-muted-foreground">
-            Kelola Kategori
+            {t.settings.manageCategories}
           </p>
           <button
             type="button"
@@ -138,13 +149,14 @@ export function SettingsView() {
             className="inline-flex items-center gap-1 text-xs font-semibold text-foreground hover:opacity-75 cursor-pointer touch-manipulation"
           >
             <Plus className="w-3.5 h-3.5" />
-            Tambah
+            {t.settings.addCategory}
           </button>
         </div>
 
         <Card className="overflow-hidden">
           {activeCategories.map((cat, idx) => {
             const editable = canModifyCategory(cat);
+            const catLabel = getCategoryName(cat);
             return (
               <div key={cat.id}>
                 {idx > 0 && <Separator className="opacity-60" />}
@@ -160,7 +172,7 @@ export function SettingsView() {
                       <CategoryIcon icon={cat.icon} className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-medium truncate">
-                      {cat.name}
+                      {catLabel}
                     </span>
                   </div>
 
@@ -169,13 +181,13 @@ export function SettingsView() {
                       type="button"
                       onClick={() => openEditCategory(cat)}
                       className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer touch-manipulation"
-                      aria-label={`Edit kategori ${cat.name}`}
+                      aria-label={t.settings.editCategoryAria(catLabel)}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                   ) : (
                     <Badge variant="outline" className="text-[10px]">
-                      Default
+                      {t.common.defaultBadge}
                     </Badge>
                   )}
                 </div>
@@ -185,10 +197,10 @@ export function SettingsView() {
         </Card>
       </section>
 
-      {/* Tampilan & Akun */}
+      {/* Appearance & Account */}
       <section className="space-y-2.5">
         <p className="text-xs font-semibold px-1 text-muted-foreground">
-          Tampilan & Akun
+          {t.settings.appearanceAndAccount}
         </p>
         <Card className="overflow-hidden">
           <div className="p-4 flex items-center justify-between gap-3">
@@ -198,15 +210,45 @@ export function SettingsView() {
               ) : (
                 <Sun className="w-4 h-4" />
               )}
-              <span className="text-sm font-medium">Mode Gelap</span>
+              <span className="text-sm font-medium">{t.settings.darkMode}</span>
             </div>
             <Switch
               checked={isDark}
               onCheckedChange={(checked) =>
                 setTheme(checked ? "dark" : "light")
               }
-              aria-label="Toggle Mode Gelap"
+              aria-label={t.settings.darkModeAria}
             />
+          </div>
+
+          <Separator className="opacity-60" />
+
+          {/* Language Switcher (ID | EN) */}
+          <div className="p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Globe className="w-4 h-4" />
+              <span className="text-sm font-medium">{t.settings.language}</span>
+            </div>
+            <div
+              className="inline-flex items-center p-0.5 rounded-lg bg-secondary border border-border/60"
+              role="group"
+              aria-label={t.settings.language}
+            >
+              {(["id", "en"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => handleSwitchLocale(code)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold uppercase transition-all cursor-pointer touch-manipulation ${
+                    locale === code
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
           </div>
 
           <Separator className="opacity-60" />
@@ -215,12 +257,14 @@ export function SettingsView() {
             <>
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Akun Terhubung</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.settings.connectedAccount}
+                  </p>
                   <p className="text-sm font-medium truncate">
-                    {userEmail ?? "Pengguna Supabase"}
+                    {userEmail ?? t.settings.supabaseUserFallback}
                   </p>
                 </div>
-                <Badge variant="emerald">Cloud</Badge>
+                <Badge variant="emerald">{t.settings.cloudBadge}</Badge>
               </div>
               <Separator className="opacity-60" />
               <form action={signOut}>
@@ -230,7 +274,9 @@ export function SettingsView() {
                 >
                   <div className="flex items-center gap-2.5">
                     <LogOut className="w-4 h-4" />
-                    <span className="text-sm font-medium">Keluar Akun</span>
+                    <span className="text-sm font-medium">
+                      {t.settings.signOut}
+                    </span>
                   </div>
                 </button>
               </form>
@@ -240,11 +286,13 @@ export function SettingsView() {
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">
-                    Penyimpanan Saat Ini
+                    {t.settings.currentStorage}
                   </p>
-                  <p className="text-sm font-medium">Local Storage (Demo)</p>
+                  <p className="text-sm font-medium">
+                    {t.settings.localDemoStorage}
+                  </p>
                 </div>
-                <Badge variant="outline">Offline</Badge>
+                <Badge variant="outline">{t.settings.offlineBadge}</Badge>
               </div>
               <Separator className="opacity-60" />
               <Link
@@ -254,10 +302,12 @@ export function SettingsView() {
                 <div className="flex items-center gap-2.5">
                   <LogIn className="w-4 h-4" />
                   <span className="text-sm font-medium">
-                    Halaman Login Supabase
+                    {t.settings.supabaseLoginPage}
                   </span>
                 </div>
-                <span className="text-[11px] text-muted-foreground">Buka</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {t.settings.open}
+                </span>
               </Link>
               <Separator className="opacity-60" />
               <button
@@ -267,10 +317,12 @@ export function SettingsView() {
               >
                 <div className="flex items-center gap-2.5">
                   <RotateCcw className="w-4 h-4" />
-                  <span className="text-sm font-medium">Reset Data Demo</span>
+                  <span className="text-sm font-medium">
+                    {t.settings.resetDemo}
+                  </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                  Kembalikan awal
+                  {t.settings.restoreInitial}
                 </span>
               </button>
             </>
@@ -278,34 +330,49 @@ export function SettingsView() {
         </Card>
       </section>
 
-      {/* Panduan PWA & Notifikasi (iOS & Android) */}
+      {/* PWA & Notifications Guide (iOS & Android) */}
       <div className="rounded-2xl p-4 border border-border bg-secondary/50 space-y-2.5">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-muted-foreground shrink-0" />
-          <p className="text-xs font-semibold">Panduan PWA & Notifikasi</p>
+          <p className="text-xs font-semibold">{t.settings.pwaGuideTitle}</p>
         </div>
         <ul className="text-[11px] text-muted-foreground space-y-1.5 list-disc pl-5 leading-relaxed">
           <li>
-            <strong className="text-foreground">Android (Chrome):</strong>{" "}
-            ketuk tombol <strong className="text-foreground">Install Aplikasi</strong> di atas atau menu{" "}
-            <strong className="text-foreground">⋮ → Install app</strong>. Tekan lama ikon aplikasi untuk pintasan{" "}
-            <strong className="text-foreground">Catat</strong> &{" "}
-            <strong className="text-foreground">Laporan</strong>.
+            <strong className="text-foreground">
+              {t.settings.pwaGuideAndroidPrefix}
+            </strong>{" "}
+            {t.settings.pwaGuideAndroidBody1}{" "}
+            <strong className="text-foreground">
+              {t.settings.pwaGuideAndroidBtn}
+            </strong>{" "}
+            {t.settings.pwaGuideAndroidBody2}{" "}
+            <strong className="text-foreground">
+              {t.settings.pwaGuideAndroidMenu}
+            </strong>
+            {t.settings.pwaGuideAndroidBody3}{" "}
+            <strong className="text-foreground">{t.nav.addPill}</strong> &{" "}
+            <strong className="text-foreground">{t.nav.reports}</strong>.
           </li>
           <li>
-            <strong className="text-foreground">iPhone (Safari iOS 16.4+):</strong>{" "}
-            pilih{" "}
             <strong className="text-foreground">
-              Share → Add to Home Screen
+              {t.settings.pwaGuideIosPrefix}
+            </strong>{" "}
+            {t.settings.pwaGuideIosBody1}{" "}
+            <strong className="text-foreground">
+              {t.settings.pwaGuideIosAction}
             </strong>
-            , lalu buka dari ikon Home Screen (mode{" "}
+            {t.settings.pwaGuideIosBody2}{" "}
             <code className="text-[10px] bg-secondary px-1 py-0.5 rounded">
               standalone
             </code>
             ).
           </li>
           <li>
-            Aktifkan toggle <strong className="text-foreground">Smart Reminder Harian</strong> di atas agar izin notifikasi perangkat muncul.
+            {t.settings.pwaGuideTogglePrefix}{" "}
+            <strong className="text-foreground">
+              {t.settings.pwaGuideToggleName}
+            </strong>{" "}
+            {t.settings.pwaGuideToggleSuffix}
           </li>
         </ul>
       </div>
@@ -322,17 +389,19 @@ export function SettingsView() {
           <div className="shrink-0 flex items-center justify-between px-5 pt-2 pb-3">
             <div>
               <DrawerTitle className="text-sm font-bold text-left">
-                {editingCat ? "Edit Kategori" : "Tambah Kategori"}
+                {editingCat
+                  ? t.settings.catDrawerEditTitle
+                  : t.settings.catDrawerAddTitle}
               </DrawerTitle>
               <DrawerDescription className="text-left mt-0.5">
-                Pilih nama, ikon, dan warna aksen kategori.
+                {t.settings.catDrawerDesc}
               </DrawerDescription>
             </div>
             <button
               type="button"
               onClick={() => setCatDrawerOpen(false)}
               className="p-1.5 rounded-full bg-secondary text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
-              aria-label="Tutup form kategori"
+              aria-label={t.settings.closeCatDrawerAria}
             >
               <X className="w-4 h-4" />
             </button>
@@ -342,7 +411,7 @@ export function SettingsView() {
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-1 pb-4 space-y-4">
             <div className="space-y-2">
               <label className="text-xs font-semibold text-muted-foreground">
-                Nama Kategori
+                {t.settings.catNameLabel}
               </label>
               <Input
                 type="text"
@@ -356,14 +425,14 @@ export function SettingsView() {
                     e.currentTarget.blur();
                   }
                 }}
-                placeholder="Misal: Kesehatan, Hiburan..."
+                placeholder={t.settings.catNamePlaceholder}
                 maxLength={50}
               />
             </div>
 
             <div className="space-y-2">
               <label className="text-xs font-semibold text-muted-foreground">
-                Ikon
+                {t.settings.catIconLabel}
               </label>
               <div className="grid grid-cols-7 gap-2">
                 {CATEGORY_ICON_OPTIONS.map((iconKey) => {
@@ -379,7 +448,7 @@ export function SettingsView() {
                           : "bg-secondary/60 border-border text-muted-foreground hover:text-foreground"
                       }`}
                       style={active ? { backgroundColor: catColor } : undefined}
-                      aria-label={`Pilih ikon ${iconKey}`}
+                      aria-label={t.settings.pickIconAria(iconKey)}
                     >
                       <CategoryIcon icon={iconKey} className="w-4 h-4" />
                     </button>
@@ -390,7 +459,7 @@ export function SettingsView() {
 
             <div className="space-y-2">
               <label className="text-xs font-semibold text-muted-foreground">
-                Warna
+                {t.settings.catColorLabel}
               </label>
               <div className="flex flex-wrap gap-2.5">
                 {CATEGORY_COLOR_OPTIONS.map((hex) => {
@@ -406,7 +475,7 @@ export function SettingsView() {
                           ? "ring-2 ring-offset-2 ring-foreground scale-110 ring-offset-card"
                           : "opacity-80 hover:opacity-100"
                       }`}
-                      aria-label={`Pilih warna ${hex}`}
+                      aria-label={t.settings.pickColorAria(hex)}
                     />
                   );
                 })}
@@ -423,7 +492,7 @@ export function SettingsView() {
               disabled={isSavingCat || !catName.trim()}
               className="w-full"
             >
-              {isSavingCat ? "Menyimpan..." : "Simpan Kategori"}
+              {isSavingCat ? t.common.saving : t.settings.saveCategory}
             </Button>
 
             {editingCat && (
@@ -434,7 +503,7 @@ export function SettingsView() {
                 className="w-full"
               >
                 <Trash2 className="w-4 h-4" />
-                Hapus Kategori
+                {t.settings.deleteCategory}
               </Button>
             )}
           </div>

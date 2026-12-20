@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useI18n } from "@/components/LanguageProvider";
 import {
   createCategory as createCategoryAction,
   deleteCategory as deleteCategoryAction,
@@ -138,6 +139,7 @@ export function ExpenseStoreProvider({
   children,
 }: ExpenseStoreProviderProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [activeMonth, setActiveMonth] = useState(todayStr.slice(0, 7));
   const [categories, setCategories] = useState<Category[]>(
     mode === "supabase"
@@ -356,7 +358,7 @@ export function ExpenseStoreProvider({
     async (input: TransactionInput): Promise<boolean> => {
       const amount = Math.round(input.amount);
       if (!amount || amount <= 0) {
-        toast.error("Masukkan nominal lebih dari Rp 0");
+        toast.error(t.toasts.amountRequired);
         return false;
       }
 
@@ -392,7 +394,7 @@ export function ExpenseStoreProvider({
           updatedNextTxId,
           nextCatId
         );
-        toast.success(`Tersimpan • ${formatRupiah(amount)}`);
+        toast.success(t.toasts.txSaved(formatRupiah(amount)));
         return true;
       }
 
@@ -404,7 +406,7 @@ export function ExpenseStoreProvider({
       });
 
       if (!res.success || !res.data) {
-        toast.error(res.error ?? "Gagal menyimpan transaksi");
+        toast.error(res.error ?? t.toasts.txSaveFailed);
         return false;
       }
 
@@ -418,18 +420,18 @@ export function ExpenseStoreProvider({
         prev.filter((d) => d !== input.transaction_date)
       );
       setActiveMonth(input.transaction_date.slice(0, 7));
-      toast.success(`Tersimpan • ${formatRupiah(amount)}`);
+      toast.success(t.toasts.txSaved(formatRupiah(amount)));
       router.refresh();
       return true;
     },
-    [mode, nextTxId, transactions, zeroSpendDates, categories, nextCatId, persistDemo, router]
+    [mode, nextTxId, transactions, zeroSpendDates, categories, nextCatId, persistDemo, router, t.toasts]
   );
 
   const updateTransaction = useCallback(
     async (id: number, input: TransactionInput): Promise<boolean> => {
       const amount = Math.round(input.amount);
       if (!amount || amount <= 0) {
-        toast.error("Masukkan nominal lebih dari Rp 0");
+        toast.error(t.toasts.amountRequired);
         return false;
       }
 
@@ -460,7 +462,7 @@ export function ExpenseStoreProvider({
         setZeroSpendDates(updatedZeros);
         setActiveMonth(input.transaction_date.slice(0, 7));
         persistDemo(categories, updatedTxs, updatedZeros, nextTxId, nextCatId);
-        toast.success("Perubahan disimpan");
+        toast.success(t.toasts.txUpdated);
         return true;
       }
 
@@ -472,7 +474,7 @@ export function ExpenseStoreProvider({
       });
 
       if (!res.success || !res.data) {
-        toast.error(res.error ?? "Gagal memperbarui transaksi");
+        toast.error(res.error ?? t.toasts.txUpdateFailed);
         return false;
       }
 
@@ -488,11 +490,11 @@ export function ExpenseStoreProvider({
         prev.filter((d) => d !== input.transaction_date)
       );
       setActiveMonth(input.transaction_date.slice(0, 7));
-      toast.success("Perubahan disimpan");
+      toast.success(t.toasts.txUpdated);
       router.refresh();
       return true;
     },
-    [mode, transactions, zeroSpendDates, categories, nextTxId, nextCatId, persistDemo, router]
+    [mode, transactions, zeroSpendDates, categories, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const deleteTransaction = useCallback(
@@ -501,22 +503,22 @@ export function ExpenseStoreProvider({
         const updatedTxs = transactions.filter((tx) => tx.id !== id);
         setTransactions(updatedTxs);
         persistDemo(categories, updatedTxs, zeroSpendDates, nextTxId, nextCatId);
-        toast.success("Transaksi dihapus");
+        toast.success(t.toasts.txDeleted);
         return true;
       }
 
       const res = await deleteTransactionAction(id);
       if (!res.success) {
-        toast.error(res.error ?? "Gagal menghapus transaksi");
+        toast.error(res.error ?? t.toasts.txDeleteFailed);
         return false;
       }
 
       setTransactions((prev) => prev.filter((tx) => tx.id !== id));
-      toast.success("Transaksi dihapus");
+      toast.success(t.toasts.txDeleted);
       router.refresh();
       return true;
     },
-    [mode, transactions, categories, zeroSpendDates, nextTxId, nextCatId, persistDemo, router]
+    [mode, transactions, categories, zeroSpendDates, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const markZeroSpend = useCallback(
@@ -527,22 +529,22 @@ export function ExpenseStoreProvider({
           : [...zeroSpendDates, date];
         setZeroSpendDates(updatedZeros);
         persistDemo(categories, transactions, updatedZeros, nextTxId, nextCatId);
-        toast.success("Ditandai tidak jajan • Reminder dilewati");
+        toast.success(t.toasts.zeroSpendMarked);
         return true;
       }
 
       const res = await markZeroSpendAction(date);
       if (!res.success) {
-        toast.error(res.error ?? "Gagal menandai hari tidak jajan");
+        toast.error(res.error ?? t.toasts.zeroSpendMarkFailed);
         return false;
       }
 
       setZeroSpendDates((prev) => (prev.includes(date) ? prev : [...prev, date]));
-      toast.success("Ditandai tidak jajan • Reminder dilewati");
+      toast.success(t.toasts.zeroSpendMarked);
       router.refresh();
       return true;
     },
-    [mode, zeroSpendDates, categories, transactions, nextTxId, nextCatId, persistDemo, router]
+    [mode, zeroSpendDates, categories, transactions, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const unmarkZeroSpend = useCallback(
@@ -551,29 +553,29 @@ export function ExpenseStoreProvider({
         const updatedZeros = zeroSpendDates.filter((d) => d !== date);
         setZeroSpendDates(updatedZeros);
         persistDemo(categories, transactions, updatedZeros, nextTxId, nextCatId);
-        toast.success("Status Zero-Spend dibatalkan");
+        toast.success(t.toasts.zeroSpendUnmarked);
         return true;
       }
 
       const res = await unmarkZeroSpendAction(date);
       if (!res.success) {
-        toast.error(res.error ?? "Gagal membatalkan status Zero-Spend");
+        toast.error(res.error ?? t.toasts.zeroSpendUnmarkFailed);
         return false;
       }
 
       setZeroSpendDates((prev) => prev.filter((d) => d !== date));
-      toast.success("Status Zero-Spend dibatalkan");
+      toast.success(t.toasts.zeroSpendUnmarked);
       router.refresh();
       return true;
     },
-    [mode, zeroSpendDates, categories, transactions, nextTxId, nextCatId, persistDemo, router]
+    [mode, zeroSpendDates, categories, transactions, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const createCategory = useCallback(
     async (input: CategoryInput): Promise<boolean> => {
       const name = input.name.trim();
       if (!name) {
-        toast.error("Nama kategori wajib diisi");
+        toast.error(t.toasts.catNameRequired);
         return false;
       }
 
@@ -597,29 +599,29 @@ export function ExpenseStoreProvider({
           nextTxId,
           updatedNextCatId
         );
-        toast.success(`Kategori "${name}" ditambahkan`);
+        toast.success(t.toasts.catCreated(name));
         return true;
       }
 
       const res = await createCategoryAction({ ...input, name });
       if (!res.success || !res.data) {
-        toast.error(res.error ?? "Gagal menambah kategori");
+        toast.error(res.error ?? t.toasts.catCreateFailed);
         return false;
       }
 
       setCategories((prev) => [...prev, res.data!]);
-      toast.success(`Kategori "${name}" ditambahkan`);
+      toast.success(t.toasts.catCreated(name));
       router.refresh();
       return true;
     },
-    [mode, nextCatId, categories, transactions, zeroSpendDates, nextTxId, persistDemo, router]
+    [mode, nextCatId, categories, transactions, zeroSpendDates, nextTxId, persistDemo, router, t.toasts]
   );
 
   const updateCategory = useCallback(
     async (id: number, input: CategoryInput): Promise<boolean> => {
       const name = input.name.trim();
       if (!name) {
-        toast.error("Nama kategori wajib diisi");
+        toast.error(t.toasts.catNameRequired);
         return false;
       }
 
@@ -629,22 +631,22 @@ export function ExpenseStoreProvider({
         );
         setCategories(updatedCats);
         persistDemo(updatedCats, transactions, zeroSpendDates, nextTxId, nextCatId);
-        toast.success("Kategori diperbarui");
+        toast.success(t.toasts.catUpdated);
         return true;
       }
 
       const res = await updateCategoryAction(id, { ...input, name });
       if (!res.success || !res.data) {
-        toast.error(res.error ?? "Gagal memperbarui kategori");
+        toast.error(res.error ?? t.toasts.catUpdateFailed);
         return false;
       }
 
       setCategories((prev) => prev.map((c) => (c.id === id ? res.data! : c)));
-      toast.success("Kategori diperbarui");
+      toast.success(t.toasts.catUpdated);
       router.refresh();
       return true;
     },
-    [mode, categories, transactions, zeroSpendDates, nextTxId, nextCatId, persistDemo, router]
+    [mode, categories, transactions, zeroSpendDates, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const deleteCategory = useCallback(
@@ -659,16 +661,14 @@ export function ExpenseStoreProvider({
         setCategories(updatedCats);
         persistDemo(updatedCats, transactions, zeroSpendDates, nextTxId, nextCatId);
         toast.success(
-          isUsed
-            ? "Kategori dinonaktifkan (masih dipakai transaksi)"
-            : "Kategori dihapus"
+          isUsed ? t.toasts.catDeactivated : t.toasts.catDeleted
         );
         return true;
       }
 
       const res = await deleteCategoryAction(id);
       if (!res.success) {
-        toast.error(res.error ?? "Gagal menghapus kategori");
+        toast.error(res.error ?? t.toasts.catDeleteFailed);
         return false;
       }
 
@@ -678,11 +678,11 @@ export function ExpenseStoreProvider({
           ? prev.map((c) => (c.id === id ? { ...c, is_active: false } : c))
           : prev.filter((c) => c.id !== id);
       });
-      toast.success("Kategori dihapus");
+      toast.success(t.toasts.catDeleted);
       router.refresh();
       return true;
     },
-    [mode, categories, transactions, zeroSpendDates, nextTxId, nextCatId, persistDemo, router]
+    [mode, categories, transactions, zeroSpendDates, nextTxId, nextCatId, persistDemo, router, t.toasts]
   );
 
   const resetDemoData = useCallback(() => {
@@ -703,8 +703,8 @@ export function ExpenseStoreProvider({
       nextTxId: maxTxId + 1,
       nextCatId: maxCatId + 1,
     });
-    toast.success("Data demo berhasil dikembalikan");
-  }, [mode, todayStr]);
+    toast.success(t.toasts.demoReset);
+  }, [mode, todayStr, t.toasts]);
 
   const value = useMemo<ExpenseStoreContextValue>(
     () => ({

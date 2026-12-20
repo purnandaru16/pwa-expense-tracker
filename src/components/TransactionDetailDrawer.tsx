@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Trash2, X } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { useI18n } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -25,11 +26,13 @@ export function TransactionDetailDrawer({
 }: TransactionDetailDrawerProps) {
   const { getCategoryById, todayStr, openQuickAdd, deleteTransaction } =
     useExpenseStore();
+  const { locale, t, getCategoryName } = useI18n();
   const [isDeleting, setIsDeleting] = useState(false);
 
   const category = transaction
     ? getCategoryById(transaction.category_id)
     : null;
+  const categoryLabel = category ? getCategoryName(category) : "";
 
   const handleEdit = () => {
     if (!transaction) return;
@@ -59,16 +62,16 @@ export function TransactionDetailDrawer({
       <DrawerContent className="px-5 pt-2 space-y-5">
         <div className="flex items-center justify-between">
           <DrawerTitle className="text-xs font-semibold text-muted-foreground">
-            Detail Transaksi
+            {t.detailDrawer.title}
           </DrawerTitle>
           <DrawerDescription className="sr-only">
-            Lihat rincian, ubah, atau hapus transaksi terpilih.
+            {t.detailDrawer.srDescription}
           </DrawerDescription>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-full bg-secondary text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
-            aria-label="Tutup detail"
+            aria-label={t.detailDrawer.closeAria}
           >
             <X className="w-4 h-4" />
           </button>
@@ -88,11 +91,15 @@ export function TransactionDetailDrawer({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-base font-bold truncate">
-                  {transaction.note?.trim() || category.name}
+                  {transaction.note?.trim() || categoryLabel}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {category.name} •{" "}
-                  {formatDateGroupHeader(transaction.transaction_date, todayStr)}
+                  {categoryLabel} •{" "}
+                  {formatDateGroupHeader(
+                    transaction.transaction_date,
+                    todayStr,
+                    locale
+                  )}
                 </p>
               </div>
               <p className="text-lg font-bold tabular-nums shrink-0">
@@ -108,7 +115,7 @@ export function TransactionDetailDrawer({
                 className="w-full"
               >
                 <Pencil className="w-4 h-4" />
-                Edit
+                {t.common.edit}
               </Button>
               <Button
                 type="button"
@@ -118,7 +125,7 @@ export function TransactionDetailDrawer({
                 className="w-full"
               >
                 <Trash2 className="w-4 h-4" />
-                {isDeleting ? "Menghapus..." : "Hapus"}
+                {isDeleting ? t.common.deleting : t.common.delete}
               </Button>
             </div>
           </>

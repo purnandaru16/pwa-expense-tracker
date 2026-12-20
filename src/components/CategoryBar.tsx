@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/components/LanguageProvider";
 import { formatRupiah } from "@/lib/format";
 import type { CategoryBreakdownItem } from "@/lib/types";
 
@@ -17,8 +18,9 @@ export function CategoryBar({
   selectedCategoryId = null,
   onSelectCategory,
   showLegend = false,
-  hintText = "Ketuk bilah warna untuk rincian & filter",
+  hintText,
 }: CategoryBarProps) {
+  const { t, getCategoryName } = useI18n();
   const [hoveredCatId, setHoveredCatId] = useState<number | null>(null);
 
   const activeFocusId = hoveredCatId ?? selectedCategoryId;
@@ -40,6 +42,7 @@ export function CategoryBar({
       <div className="w-full h-2.5 rounded-full overflow-hidden flex gap-[2px] p-[1px] bg-secondary">
         {items.length > 0 ? (
           items.map((item) => {
+            const catLabel = getCategoryName(item.category);
             const isDimmed =
               activeFocusId !== null && activeFocusId !== item.category.id;
             return (
@@ -55,8 +58,8 @@ export function CategoryBar({
                   opacity: isDimmed ? 0.3 : 1,
                 }}
                 className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-200 cursor-pointer touch-manipulation"
-                aria-label={`${item.category.name}: ${formatRupiah(item.total)}`}
-                title={`${item.category.name}: ${formatRupiah(item.total)}`}
+                aria-label={`${catLabel}: ${formatRupiah(item.total)}`}
+                title={`${catLabel}: ${formatRupiah(item.total)}`}
               />
             );
           })
@@ -73,7 +76,7 @@ export function CategoryBar({
               className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: activeItem.category.color }}
             />
-            <span>{activeItem.category.name}</span>
+            <span>{getCategoryName(activeItem.category)}</span>
             <span className="text-muted-foreground">•</span>
             <span className="font-semibold">
               {formatRupiah(activeItem.total)}
@@ -87,13 +90,15 @@ export function CategoryBar({
                 onClick={() => onSelectCategory(null)}
                 className="ml-1 text-[11px] font-semibold text-foreground underline underline-offset-2 cursor-pointer"
               >
-                Reset filter
+                {t.common.resetFilter}
               </button>
             )}
           </div>
         ) : (
           <p className="text-[11px] text-muted-foreground">
-            {items.length > 0 ? hintText : "Belum ada transaksi di bulan ini"}
+            {items.length > 0
+              ? hintText ?? t.categoryBar.hint
+              : t.categoryBar.emptyMonth}
           </p>
         )}
       </div>
@@ -122,7 +127,7 @@ export function CategoryBar({
                       : item.category.color,
                   }}
                 />
-                <span>{item.category.name}</span>
+                <span>{getCategoryName(item.category)}</span>
                 <span className="tabular-nums opacity-70">
                   {Math.round(item.percentage)}%
                 </span>

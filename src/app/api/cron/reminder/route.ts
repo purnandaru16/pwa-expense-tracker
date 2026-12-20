@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
 import { APP_TIMEZONE } from "@/lib/constants";
 import { getTodayDateStr } from "@/lib/format";
+import { getReminderPushPayload, normalizeLocale } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/config";
 
@@ -14,6 +15,21 @@ interface StoredSubscription {
   endpoint: string;
   p256dh: string;
   auth: string;
+  locale?: string | null;
+}
+
+function isMissingLocaleColumnError(error: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    (msg.includes("locale") &&
+      (msg.includes("column") || msg.includes("schema cache")))
+  );
 }
 
 export async function GET(request: Request) {
@@ -48,10 +64,10 @@ export async function GET(request: Request) {
   const supabase = createAdminClient();
   const todayStr = getTodayDateStr(APP_TIMEZONE);
 
-  const [subsRes, txRes, logRes] = await Promise.all([
+  const [initialSubsRes, txRes, logRes] = await Promise.all([
     supabase
       .from("push_subscriptions")
-      .select("id, user_id, endpoint, p256dh, auth"),
+      .select("id, user_id, endpoint, p256dh, auth, locale"),
     supabase
       .from("transactions")
       .select("user_id")
@@ -63,11 +79,23 @@ export async function GET(request: Request) {
       .eq("is_zero_spend", true),
   ]);
 
-  if (subsRes.error || txRes.error || logRes.error) {
+  // Graceful fallback if migration 0002_push_subscription_locale.sql hasn't been run yet
+  let subsData: StoredSubscription[] | null =
+    (initialSubsRes.data as StoredSubscription[] | null) ?? null;
+  let subsError = initialSubsRes.error;
+  if (subsError && isMissingLocaleColumnError(subsError)) {
+    const fallbackRes = await supabase
+      .from("push_subscriptions")
+      .select("id, user_id, endpoint, p256dh, auth");
+    subsData = (fallbackRes.data as StoredSubscription[] | null) ?? null;
+    subsError = fallbackRes.error;
+  }
+
+  if (subsError || txRes.error || logRes.error) {
     return NextResponse.json(
       {
         error:
-          subsRes.error?.message ??
+          subsError?.message ??
           txRes.error?.message ??
           logRes.error?.message ??
           "Database query failed",
@@ -84,12 +112,7 @@ export async function GET(request: Request) {
     usersWithActivity.add(String(row.user_id));
   }
 
-  const subscriptions = (subsRes.data ?? []) as StoredSubscription[];
-  const payload = JSON.stringify({
-    title: "CatatUang",
-    body: "Belum ada catatan pengeluaran hari ini. Lupa catat atau lagi hemat?",
-    url: "/",
-  });
+  const subscriptions = subsData ?? [];
 
   let sent = 0;
   let skipped = 0;
@@ -101,6 +124,9 @@ export async function GET(request: Request) {
       skipped += 1;
       continue;
     }
+
+    const subLocale = normalizeLocale(sub.locale);
+    const payload = JSON.stringify(getReminderPushPayload(subLocale));
 
     try {
       await sendNotification(

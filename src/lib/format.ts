@@ -1,4 +1,38 @@
 import { APP_TIMEZONE, DAY_NAMES, MONTH_NAMES } from "@/lib/constants";
+import type { Locale } from "@/lib/i18n";
+
+const MONTH_NAMES_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+const DAY_NAMES_EN = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+function getMonthNames(locale: Locale) {
+  return locale === "en" ? MONTH_NAMES_EN : MONTH_NAMES;
+}
+
+function getDayNames(locale: Locale) {
+  return locale === "en" ? DAY_NAMES_EN : DAY_NAMES;
+}
 
 export function formatRupiah(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
@@ -32,9 +66,13 @@ export function shiftDate(dateStr: string, deltaDays: number): string {
   return `${ny}-${nm}-${nd}`;
 }
 
-export function formatMonthLabel(yearMonth: string): string {
+export function formatMonthLabel(
+  yearMonth: string,
+  locale: Locale = "id"
+): string {
   const [y, m] = yearMonth.split("-").map(Number);
-  const name = MONTH_NAMES[(m || 1) - 1] ?? MONTH_NAMES[0];
+  const months = getMonthNames(locale);
+  const name = months[(m || 1) - 1] ?? months[0];
   return `${name} ${y}`;
 }
 
@@ -51,35 +89,57 @@ export function getDaysInMonth(yearMonth: string): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
-export function formatDateGroupHeader(dateStr: string, todayStr: string): string {
+export function formatDateGroupHeader(
+  dateStr: string,
+  todayStr: string,
+  locale: Locale = "id"
+): string {
   const [y, m, d] = dateStr.split("-").map(Number);
-  const shortMonth = (MONTH_NAMES[(m || 1) - 1] ?? "").slice(0, 3);
+  const months = getMonthNames(locale);
+  const days = getDayNames(locale);
+  const shortMonth = (months[(m || 1) - 1] ?? "").slice(0, 3);
 
   if (dateStr === todayStr) {
-    return `Hari Ini, ${d} ${shortMonth}`;
+    return `${locale === "en" ? "Today" : "Hari Ini"}, ${d} ${shortMonth}`;
   }
   if (dateStr === shiftDate(todayStr, -1)) {
-    return `Kemarin, ${d} ${shortMonth}`;
+    return `${locale === "en" ? "Yesterday" : "Kemarin"}, ${d} ${shortMonth}`;
   }
 
   const dt = new Date(Date.UTC(y, m - 1, d));
-  const dayName = DAY_NAMES[dt.getUTCDay()] ?? "";
+  const dayName = days[dt.getUTCDay()] ?? "";
   return `${dayName}, ${d} ${shortMonth}`;
 }
 
-export function formatFullIndonesianDate(dateStr: string): string {
+export function formatFullDate(
+  dateStr: string,
+  locale: Locale = "id"
+): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  const dayName = DAY_NAMES[dt.getUTCDay()] ?? "";
-  const shortMonth = (MONTH_NAMES[(m || 1) - 1] ?? "").slice(0, 3);
+  const months = getMonthNames(locale);
+  const days = getDayNames(locale);
+  const dayName = days[dt.getUTCDay()] ?? "";
+  const shortMonth = (months[(m || 1) - 1] ?? "").slice(0, 3);
   return `${dayName}, ${d} ${shortMonth} ${y}`;
 }
 
-export function formatShortDatePill(dateStr: string, todayStr: string): string {
-  if (dateStr === todayStr) return "Hari Ini";
-  if (dateStr === shiftDate(todayStr, -1)) return "Kemarin";
+export function formatFullIndonesianDate(dateStr: string): string {
+  return formatFullDate(dateStr, "id");
+}
+
+export function formatShortDatePill(
+  dateStr: string,
+  todayStr: string,
+  locale: Locale = "id"
+): string {
+  if (dateStr === todayStr) return locale === "en" ? "Today" : "Hari Ini";
+  if (dateStr === shiftDate(todayStr, -1)) {
+    return locale === "en" ? "Yesterday" : "Kemarin";
+  }
   const [, m, d] = dateStr.split("-").map(Number);
-  const shortMonth = (MONTH_NAMES[(m || 1) - 1] ?? "").slice(0, 3);
+  const months = getMonthNames(locale);
+  const shortMonth = (months[(m || 1) - 1] ?? "").slice(0, 3);
   return `${d} ${shortMonth}`;
 }
 

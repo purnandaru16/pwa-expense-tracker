@@ -10,6 +10,7 @@ import {
 import { CategoryBar } from "@/components/CategoryBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { useI18n } from "@/components/LanguageProvider";
 import { TransactionDetailDrawer } from "@/components/TransactionDetailDrawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   formatDateGroupHeader,
-  formatFullIndonesianDate,
+  formatFullDate,
   formatMonthLabel,
   formatRupiah,
   hexToRgba,
@@ -40,6 +41,7 @@ export function DashboardView() {
     getCategoryById,
     openQuickAdd,
   } = useExpenseStore();
+  const { locale, t, getCategoryName } = useI18n();
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
     null
@@ -117,18 +119,18 @@ export function DashboardView() {
             setSelectedCategoryId(null);
           }}
           className="p-2 rounded-full bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
-          aria-label="Bulan sebelumnya"
+          aria-label={t.common.prevMonth}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
 
         <div className="flex flex-col items-center gap-0.5">
           <span className="text-sm font-semibold tracking-tight">
-            {formatMonthLabel(activeMonth)}
+            {formatMonthLabel(activeMonth, locale)}
           </span>
           {mode === "demo" && (
             <Badge variant="outline" className="text-[10px] px-2 py-0">
-              Mode Demo Lokal
+              {t.common.demoBadge}
             </Badge>
           )}
         </div>
@@ -140,17 +142,17 @@ export function DashboardView() {
             setSelectedCategoryId(null);
           }}
           className="p-2 rounded-full bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
-          aria-label="Bulan berikutnya"
+          aria-label={t.common.nextMonth}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
       </header>
 
-      {/* Hero Total Pengeluaran & Stacked Bar */}
+      {/* Hero Total Spending & Stacked Bar */}
       <section className="text-center space-y-3.5 pt-1">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-            Total Pengeluaran
+            {t.dashboard.totalSpending}
           </p>
           {isReady ? (
             <h1 className="text-3xl font-bold tracking-tight tabular-nums mt-1">
@@ -176,10 +178,10 @@ export function DashboardView() {
             <Card className="p-4 flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-xs font-semibold">
-                  Belum ada catatan hari ini
+                  {t.dashboard.noRecordToday}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {formatFullIndonesianDate(todayStr)}
+                  {formatFullDate(todayStr, locale)}
                 </p>
               </div>
               <Button
@@ -190,7 +192,7 @@ export function DashboardView() {
                 className="shrink-0 rounded-xl"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Tidak Jajan (Rp 0)
+                {t.dashboard.zeroSpendBtn}
               </Button>
             </Card>
           ) : (
@@ -198,9 +200,11 @@ export function DashboardView() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                 <p className="text-[11px] font-medium leading-snug">
-                  Hari ini ditandai{" "}
-                  <span className="font-semibold">Zero-Spend Day</span>{" "}
-                  (reminder dilewati)
+                  {t.dashboard.zeroSpendActivePrefix}{" "}
+                  <span className="font-semibold">
+                    {t.dashboard.zeroSpendActiveLabel}
+                  </span>{" "}
+                  {t.dashboard.zeroSpendActiveSuffix}
                 </p>
               </div>
               <button
@@ -209,7 +213,7 @@ export function DashboardView() {
                 disabled={isUpdatingZero}
                 className="text-[11px] font-semibold underline underline-offset-2 shrink-0 opacity-85 hover:opacity-100 cursor-pointer touch-manipulation"
               >
-                Batal
+                {t.common.cancel}
               </button>
             </div>
           )}
@@ -231,8 +235,8 @@ export function DashboardView() {
           <div className="rounded-2xl p-8 text-center border border-dashed border-border bg-card/50">
             <p className="text-sm font-medium text-muted-foreground">
               {selectedCategoryId
-                ? "Tidak ada transaksi untuk kategori ini"
-                : "Belum ada transaksi bulan ini"}
+                ? t.dashboard.emptyCategory
+                : t.dashboard.emptyMonth}
             </p>
             <p className="text-xs mt-1 text-muted-foreground">
               {selectedCategoryId ? (
@@ -241,12 +245,13 @@ export function DashboardView() {
                   onClick={() => setSelectedCategoryId(null)}
                   className="font-semibold text-foreground underline underline-offset-2 cursor-pointer"
                 >
-                  Tampilkan semua transaksi
+                  {t.dashboard.showAllTx}
                 </button>
               ) : (
                 <>
-                  Tekan tombol <span className="font-semibold">+ Catat</span>{" "}
-                  di bawah untuk mulai mencatat.
+                  {t.dashboard.emptyHintPrefix}{" "}
+                  <span className="font-semibold">+ {t.nav.addPill}</span>{" "}
+                  {t.dashboard.emptyHintSuffix}
                 </>
               )}
             </p>
@@ -256,7 +261,7 @@ export function DashboardView() {
             <div key={group.date} className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-semibold text-muted-foreground">
-                  {formatDateGroupHeader(group.date, todayStr)}
+                  {formatDateGroupHeader(group.date, todayStr, locale)}
                 </span>
                 <span className="text-xs font-semibold tabular-nums text-muted-foreground">
                   {formatRupiah(group.subtotal)}
@@ -266,6 +271,7 @@ export function DashboardView() {
               <Card className="overflow-hidden">
                 {group.items.map((tx, idx) => {
                   const cat = getCategoryById(tx.category_id);
+                  const catLabel = getCategoryName(cat);
                   return (
                     <div key={tx.id}>
                       {idx > 0 && <Separator className="opacity-60" />}
@@ -286,10 +292,10 @@ export function DashboardView() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium truncate">
-                              {tx.note?.trim() || cat.name}
+                              {tx.note?.trim() || catLabel}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
-                              {cat.name}
+                              {catLabel}
                             </p>
                           </div>
                         </div>

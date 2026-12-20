@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Calendar, Delete, X } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { useI18n } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -40,6 +41,7 @@ export function QuickAddDrawer() {
     addTransaction,
     updateTransaction,
   } = useExpenseStore();
+  const { locale, t, getCategoryName } = useI18n();
 
   const [amountDigits, setAmountDigits] = useState("0");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number>(
@@ -188,17 +190,18 @@ export function QuickAddDrawer() {
         {/* Pinned header with close button */}
         <div className="shrink-0 relative flex items-center justify-center px-5 pt-1 pb-2">
           <DrawerTitle className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-            {editingTransaction ? "Edit Pengeluaran" : "Nominal Pengeluaran"}
+            {editingTransaction
+              ? t.quickAdd.editTitle
+              : t.quickAdd.createTitle}
           </DrawerTitle>
           <DrawerDescription className="sr-only">
-            Masukkan nominal pengeluaran menggunakan numpad, pilih kategori,
-            catatan, dan tanggal.
+            {t.quickAdd.srDescription}
           </DrawerDescription>
           <button
             type="button"
             onClick={closeQuickAdd}
             className="absolute right-5 p-1.5 rounded-full bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
-            aria-label="Tutup form"
+            aria-label={t.quickAdd.closeAria}
           >
             <X className="w-4 h-4" />
           </button>
@@ -241,7 +244,7 @@ export function QuickAddDrawer() {
                   }`}
                 >
                   <CategoryIcon icon={cat.icon} className="w-3.5 h-3.5" />
-                  <span>{cat.name}</span>
+                  <span>{getCategoryName(cat)}</span>
                 </button>
               );
             })}
@@ -278,7 +281,7 @@ export function QuickAddDrawer() {
                   noteInputRef.current?.blur();
                 }
               }}
-              placeholder="Catatan singkat... (opsional)"
+              placeholder={t.quickAdd.notePlaceholder}
               maxLength={255}
               className="flex-1 min-w-0 h-11"
             />
@@ -291,13 +294,13 @@ export function QuickAddDrawer() {
                 }}
                 className="shrink-0 h-11 px-3.5 rounded-xl bg-secondary text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer touch-manipulation"
               >
-                Selesai
+                {t.common.done}
               </button>
             ) : (
               <label className="relative shrink-0 inline-flex h-11 items-center gap-1.5 rounded-xl border border-input bg-secondary/50 px-3 text-xs font-semibold text-foreground cursor-pointer hover:bg-secondary transition-colors touch-manipulation">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="tabular-nums whitespace-nowrap">
-                  {formatShortDatePill(dateStr, todayStr)}
+                  {formatShortDatePill(dateStr, todayStr, locale)}
                 </span>
                 <input
                   type="date"
@@ -306,7 +309,7 @@ export function QuickAddDrawer() {
                     if (e.target.value) setDateStr(e.target.value);
                   }}
                   className="absolute inset-0 opacity-0 cursor-pointer text-base"
-                  aria-label="Pilih tanggal"
+                  aria-label={t.quickAdd.pickDateAria}
                 />
               </label>
             )}
@@ -321,7 +324,9 @@ export function QuickAddDrawer() {
                   type="button"
                   onClick={() => handleNumpadPress(key)}
                   className="h-12 rounded-2xl bg-secondary/80 hover:bg-secondary active:scale-95 active:bg-zinc-300/70 dark:active:bg-zinc-700 text-lg font-semibold text-foreground tabular-nums flex items-center justify-center transition-all cursor-pointer touch-manipulation"
-                  aria-label={key === "BACK" ? "Hapus digit" : key}
+                  aria-label={
+                    key === "BACK" ? t.quickAdd.deleteDigitAria : key
+                  }
                 >
                   {key === "BACK" ? <Delete className="w-5 h-5" /> : key}
                 </button>
@@ -340,10 +345,10 @@ export function QuickAddDrawer() {
             className="w-full"
           >
             {isSaving
-              ? "Menyimpan..."
+              ? t.common.saving
               : editingTransaction
-              ? "Simpan Perubahan"
-              : "Simpan Transaksi"}
+              ? t.quickAdd.saveChanges
+              : t.quickAdd.saveExpense}
           </Button>
         </div>
       </DrawerContent>

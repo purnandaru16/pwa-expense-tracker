@@ -6,6 +6,7 @@ import { CategoryBar } from "@/components/CategoryBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
 import { ExportPdfBtn } from "@/components/ExportPdfBtn";
+import { useI18n } from "@/components/LanguageProvider";
 import { Card } from "@/components/ui/card";
 import {
   formatMonthLabel,
@@ -18,6 +19,7 @@ import type { DailyTotalItem } from "@/lib/types";
 export function ReportsView() {
   const { isReady, activeMonth, setActiveMonth, buildMonthlyReport } =
     useExpenseStore();
+  const { locale, t, getCategoryName } = useI18n();
   const [selectedDay, setSelectedDay] = useState<DailyTotalItem | null>(null);
 
   const report = useMemo(
@@ -34,7 +36,7 @@ export function ReportsView() {
     <div className="px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-36 space-y-5">
       {/* Header + Month Switcher */}
       <header className="flex items-center justify-between pt-2">
-        <h1 className="text-lg font-bold tracking-tight">Laporan</h1>
+        <h1 className="text-lg font-bold tracking-tight">{t.reports.title}</h1>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -43,12 +45,12 @@ export function ReportsView() {
               setSelectedDay(null);
             }}
             className="p-1.5 rounded-full bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
-            aria-label="Bulan sebelumnya"
+            aria-label={t.common.prevMonth}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-xs font-semibold px-2 min-w-[112px] text-center">
-            {formatMonthLabel(activeMonth)}
+            {formatMonthLabel(activeMonth, locale)}
           </span>
           <button
             type="button"
@@ -57,7 +59,7 @@ export function ReportsView() {
               setSelectedDay(null);
             }}
             className="p-1.5 rounded-full bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer touch-manipulation"
-            aria-label="Bulan berikutnya"
+            aria-label={t.common.nextMonth}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -68,7 +70,7 @@ export function ReportsView() {
       <section className="grid grid-cols-2 gap-2.5">
         <Card className="p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">
-            Total Pengeluaran
+            {t.reports.totalSpending}
           </p>
           <p className="text-base font-bold tabular-nums mt-1">
             {isReady ? formatRupiah(report.totalAmount) : "—"}
@@ -76,7 +78,7 @@ export function ReportsView() {
         </Card>
         <Card className="p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">
-            Rata-rata / Hari
+            {t.reports.avgPerDay}
           </p>
           <p className="text-base font-bold tabular-nums mt-1">
             {isReady ? formatRupiah(report.avgPerDay) : "—"}
@@ -84,18 +86,18 @@ export function ReportsView() {
         </Card>
         <Card className="p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">
-            Total Transaksi
+            {t.reports.totalTransactions}
           </p>
           <p className="text-base font-bold tabular-nums mt-1">
-            {isReady ? `${report.txCount} kali` : "—"}
+            {isReady ? t.reports.timesUnit(report.txCount) : "—"}
           </p>
         </Card>
         <Card className="p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">
-            Hari Zero-Spend
+            {t.reports.zeroSpendDays}
           </p>
           <p className="text-base font-bold tabular-nums mt-1 text-emerald-500">
-            {isReady ? `${report.zeroSpendCount} hari` : "—"}
+            {isReady ? t.reports.daysUnit(report.zeroSpendCount) : "—"}
           </p>
         </Card>
       </section>
@@ -104,15 +106,16 @@ export function ReportsView() {
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-muted-foreground">
-            Pengeluaran Harian
+            {t.reports.dailySpending}
           </span>
           {selectedDay ? (
             <span className="text-xs font-semibold tabular-nums">
-              Tgl {selectedDay.day}: {formatRupiah(selectedDay.total)}
+              {t.reports.dayPrefix(selectedDay.day)}:{" "}
+              {formatRupiah(selectedDay.total)}
             </span>
           ) : (
             <span className="text-[11px] text-muted-foreground">
-              Ketuk batang untuk detail
+              {t.reports.tapBarHint}
             </span>
           )}
         </div>
@@ -125,6 +128,7 @@ export function ReportsView() {
                 : 4;
             const isPeak = item.total > 0 && item.total === maxDaily;
             const isSelected = selectedDay?.day === item.day;
+            const dayTooltip = `${t.reports.dayPrefix(item.day)}: ${formatRupiah(item.total)}`;
 
             return (
               <button
@@ -137,8 +141,8 @@ export function ReportsView() {
                 }
                 onMouseEnter={() => setSelectedDay(item)}
                 className="flex-1 h-full flex items-end justify-center group cursor-pointer touch-manipulation"
-                aria-label={`Tanggal ${item.day}: ${formatRupiah(item.total)}`}
-                title={`Tgl ${item.day}: ${formatRupiah(item.total)}`}
+                aria-label={dayTooltip}
+                title={dayTooltip}
               >
                 <div
                   style={{ height: `${heightPct}%` }}
@@ -165,20 +169,20 @@ export function ReportsView() {
         </div>
       </Card>
 
-      {/* Ringkasan Kategori */}
+      {/* Category Summary */}
       <section className="space-y-2.5">
         <p className="text-xs font-semibold px-1 text-muted-foreground">
-          Ringkasan Kategori
+          {t.reports.categorySummary}
         </p>
         <Card className="p-4 space-y-4">
           <CategoryBar
             items={report.categoryBreakdown}
-            hintText="Proporsi pengeluaran per kategori"
+            hintText={t.categoryBar.reportHint}
           />
 
           {report.categoryBreakdown.length === 0 ? (
             <p className="text-xs text-center py-4 text-muted-foreground">
-              Tidak ada data kategori untuk bulan ini.
+              {t.reports.noCategoryData}
             </p>
           ) : (
             <div className="space-y-3.5">
@@ -200,10 +204,10 @@ export function ReportsView() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">
-                          {item.category.name}
+                          {getCategoryName(item.category)}
                         </p>
                         <p className="text-[10px] text-muted-foreground">
-                          {item.count} transaksi
+                          {t.reports.txCountLabel(item.count)}
                         </p>
                       </div>
                     </div>
