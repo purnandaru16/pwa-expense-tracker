@@ -124,6 +124,13 @@ export interface TranslationDict {
     categorySummary: string;
     noCategoryData: string;
     txCountLabel: (count: number) => string;
+    pocketSummary: string;
+    pocketAllocated: string;
+    pocketRemaining: string;
+    pocketOver: string;
+    monthShare: string;
+    noPocketSpending: string;
+    tapPocketToFilter: string;
   };
   exportPdf: {
     button: string;
@@ -134,9 +141,25 @@ export interface TranslationDict {
     docHeader: string;
     docSubtitle: string;
     totalLabel: string;
+    totalIncomeLabel: string;
     avgPerDay: string;
     transactionsLabel: string;
     zeroSpendLabel: string;
+    pocketSection: string;
+    colPocket: string;
+    colBudget: string;
+    colSpent: string;
+    colRemaining: string;
+    colUsed: string;
+    filterPocketLabel: (name: string) => string;
+    pocketOverviewLine: (
+      income: string,
+      allocated: string,
+      unassignedLabel: string,
+      unassignedAmount: string
+    ) => string;
+    carryOverBreakdown: (allocated: string, carryOver: string) => string;
+    carryOverBreakdownNeg: (allocated: string, carryOverAbs: string) => string;
     categorySection: string;
     noDataThisMonth: string;
     colCategory: string;
@@ -153,6 +176,7 @@ export interface TranslationDict {
     downloadCsv: string;
     copySummary: string;
     csvHeader: string;
+    csvHeaderWithPocket: string;
     pdfReadyToast: string;
     pdfSavedToast: (filename: string) => string;
     pdfFailedToast: string;
@@ -165,6 +189,25 @@ export interface TranslationDict {
     summaryTotal: (total: string, count: number) => string;
     summaryAvg: (avg: string) => string;
     summaryZero: (days: number) => string;
+    summaryPocketHeading: string;
+    summaryPocketLine: (
+      name: string,
+      spent: string,
+      available: string,
+      statusLabel: string,
+      remainingAbs: string
+    ) => string;
+    summaryUnassignedPocketLine: (
+      label: string,
+      spent: string,
+      countLabel: string
+    ) => string;
+    summaryPocketBudget: (
+      available: string,
+      spent: string,
+      statusLabel: string,
+      remainingAbs: string
+    ) => string;
     summaryCatHeading: string;
     footerMadeWith: string;
     footerPage: (page: number, totalPages: number) => string;
@@ -482,6 +525,13 @@ export const translations: Record<Locale, TranslationDict> = {
       categorySummary: "Ringkasan Kategori",
       noCategoryData: "Tidak ada data kategori untuk bulan ini.",
       txCountLabel: (count) => `${count} transaksi`,
+      pocketSummary: "Ringkasan Kantong",
+      pocketAllocated: "Anggaran",
+      pocketRemaining: "Sisa Kantong",
+      pocketOver: "Melebihi Anggaran",
+      monthShare: "Porsi Bulan Ini",
+      noPocketSpending: "Pengeluaran Tanpa Kantong",
+      tapPocketToFilter: "Ketuk kantong untuk filter",
     },
     exportPdf: {
       button: "Export Laporan PDF",
@@ -492,9 +542,23 @@ export const translations: Record<Locale, TranslationDict> = {
       docHeader: "CATATUANG • LAPORAN PENGELUARAN",
       docSubtitle: "Laporan Pengeluaran",
       totalLabel: "Total Pengeluaran",
+      totalIncomeLabel: "Total Pemasukan",
       avgPerDay: "Rata-rata / Hari",
       transactionsLabel: "Total Transaksi",
       zeroSpendLabel: "Hari Zero-Spend",
+      pocketSection: "RINGKASAN KANTONG",
+      colPocket: "Kantong",
+      colBudget: "Anggaran",
+      colSpent: "Terpakai",
+      colRemaining: "Sisa",
+      colUsed: "Pakai",
+      filterPocketLabel: (name) => `Kantong: ${name}`,
+      pocketOverviewLine: (income, allocated, unassignedLabel, unassignedAmount) =>
+        `Pemasukan: ${income} • Dialokasikan: ${allocated} • ${unassignedLabel}: ${unassignedAmount}`,
+      carryOverBreakdown: (allocated, carryOver) =>
+        `Alokasi ${allocated} + Sisa bln lalu ${carryOver}`,
+      carryOverBreakdownNeg: (allocated, carryOverAbs) =>
+        `Alokasi ${allocated} - Defisit bln lalu ${carryOverAbs}`,
       categorySection: "RINGKASAN PER KATEGORI",
       noDataThisMonth: "Belum ada data bulan ini.",
       colCategory: "Kategori",
@@ -511,6 +575,7 @@ export const translations: Record<Locale, TranslationDict> = {
       downloadCsv: "Unduh CSV",
       copySummary: "Salin Ringkasan",
       csvHeader: "Tanggal,Kategori,Catatan,Nominal\n",
+      csvHeaderWithPocket: "Tanggal,Kategori,Kantong,Catatan,Nominal\n",
       pdfReadyToast: "PDF siap dibagikan",
       pdfSavedToast: (filename) => `${filename} berhasil diunduh`,
       pdfFailedToast: "Gagal membuat file PDF",
@@ -524,6 +589,13 @@ export const translations: Record<Locale, TranslationDict> = {
       summaryTotal: (total, count) => `Total: ${total} (${count} transaksi)`,
       summaryAvg: (avg) => `Rata-rata/hari: ${avg}`,
       summaryZero: (days) => `Hari Zero-Spend: ${days} hari`,
+      summaryPocketHeading: "Ringkasan Kantong:",
+      summaryPocketLine: (name, spent, available, statusLabel, remainingAbs) =>
+        `- ${name}: ${spent} / ${available} (${statusLabel} ${remainingAbs})`,
+      summaryUnassignedPocketLine: (label, spent, countLabel) =>
+        `- ${label}: ${spent} (${countLabel})`,
+      summaryPocketBudget: (available, spent, statusLabel, remainingAbs) =>
+        `Anggaran: ${available} | Terpakai: ${spent} | ${statusLabel}: ${remainingAbs}`,
       summaryCatHeading: "Ringkasan Kategori:",
       footerMadeWith: "Dibuat dengan CatatUang PWA",
       footerPage: (page, totalPages) => `Halaman ${page} / ${totalPages}`,
@@ -848,6 +920,13 @@ export const translations: Record<Locale, TranslationDict> = {
       noCategoryData: "No category data for this month.",
       txCountLabel: (count) =>
         `${count} ${count === 1 ? "transaction" : "transactions"}`,
+      pocketSummary: "Budget Pockets Summary",
+      pocketAllocated: "Budget",
+      pocketRemaining: "Pocket Left",
+      pocketOver: "Over Budget",
+      monthShare: "Monthly Share",
+      noPocketSpending: "Unassigned Expenses",
+      tapPocketToFilter: "Tap a pocket to filter",
     },
     exportPdf: {
       button: "Export PDF Report",
@@ -858,9 +937,23 @@ export const translations: Record<Locale, TranslationDict> = {
       docHeader: "CATATUANG • EXPENSE REPORT",
       docSubtitle: "Expense Report",
       totalLabel: "Total Spending",
+      totalIncomeLabel: "Total Income",
       avgPerDay: "Daily Average",
       transactionsLabel: "Transactions",
       zeroSpendLabel: "Zero-Spend Days",
+      pocketSection: "BUDGET POCKETS SUMMARY",
+      colPocket: "Pocket",
+      colBudget: "Budget",
+      colSpent: "Spent",
+      colRemaining: "Left",
+      colUsed: "Used",
+      filterPocketLabel: (name) => `Pocket: ${name}`,
+      pocketOverviewLine: (income, allocated, unassignedLabel, unassignedAmount) =>
+        `Income: ${income} • Allocated: ${allocated} • ${unassignedLabel}: ${unassignedAmount}`,
+      carryOverBreakdown: (allocated, carryOver) =>
+        `Allocated ${allocated} + Carry-over ${carryOver}`,
+      carryOverBreakdownNeg: (allocated, carryOverAbs) =>
+        `Allocated ${allocated} - Prev deficit ${carryOverAbs}`,
       categorySection: "CATEGORY SUMMARY",
       noDataThisMonth: "No data for this month yet.",
       colCategory: "Category",
@@ -878,6 +971,7 @@ export const translations: Record<Locale, TranslationDict> = {
       downloadCsv: "Download CSV",
       copySummary: "Copy Summary",
       csvHeader: "Date,Category,Note,Amount\n",
+      csvHeaderWithPocket: "Date,Category,Pocket,Note,Amount\n",
       pdfReadyToast: "PDF ready to share",
       pdfSavedToast: (filename) => `${filename} downloaded`,
       pdfFailedToast: "Failed to generate PDF",
@@ -893,6 +987,13 @@ export const translations: Record<Locale, TranslationDict> = {
       summaryAvg: (avg) => `Daily average: ${avg}`,
       summaryZero: (days) =>
         `Zero-Spend Days: ${days} ${days === 1 ? "day" : "days"}`,
+      summaryPocketHeading: "Budget Pockets Summary:",
+      summaryPocketLine: (name, spent, available, statusLabel, remainingAbs) =>
+        `- ${name}: ${spent} / ${available} (${statusLabel} ${remainingAbs})`,
+      summaryUnassignedPocketLine: (label, spent, countLabel) =>
+        `- ${label}: ${spent} (${countLabel})`,
+      summaryPocketBudget: (available, spent, statusLabel, remainingAbs) =>
+        `Budget: ${available} | Spent: ${spent} | ${statusLabel}: ${remainingAbs}`,
       summaryCatHeading: "Category Summary:",
       footerMadeWith: "Created with CatatUang PWA",
       footerPage: (page, totalPages) => `Page ${page} / ${totalPages}`,

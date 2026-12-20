@@ -16,6 +16,18 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- **Info & Filter Kantong Budget di Laporan (`/reports`), PDF, CSV & Ringkasan Teks:**
+  - Filter pil **Kantong** (`Semua`, masing-masing kantong aktif/bersejarah pada bulan tersebut, dan `Tanpa Kantong`) di halaman Laporan beserta kartu KPI 2×2 dan kartu progres **Kantong** terfokus yang adaptif (menampilkan rincian alokasi & carry-over/defisit untuk kantong Rollover).
+  - Kartu **Ringkasan Kantong** di halaman Laporan dengan ringkasan arus kas (`Total Pemasukan`, `Dialokasikan`, `Belum Dialokasikan` / `Melebihi Pemasukan`), progress bar tiap kantong yang dapat diketuk untuk memfilter laporan, serta baris `Pengeluaran Tanpa Kantong`.
+  - Pembaruan generator **PDF** (`src/lib/pdf.ts`) & pratinjau mini A4 (`src/components/ExportPdfBtn.tsx`): nama file otomatis menyertakan slug kantong saat difilter, KPI adaptif (4 kolom saat menampilkan Kantong), tabel **Ringkasan Kantong** dengan proteksi paginasi dan highlight merah untuk over-budget, serta kolom **Kantong** pada tabel rincian transaksi (mode `Semua`).
+  - Dukungan kolom **`Kantong`** pada ekspor **CSV** (saat memiliki data kantong) serta blok **Ringkasan Kantong** pada fitur **Salin Ringkasan**; kantong terarsip yang masih memiliki riwayat/alokasi pada bulan terkait tetap terlihat di laporan.
+  - Dukungan penuh dwibahasa (`ID` dengan istilah `Kantong` & `EN` dengan istilah `Pocket`).
+
+---
+
 ## [1.2.1] - 2026-12-20
 
 ### Changed

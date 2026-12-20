@@ -363,12 +363,28 @@ export async function getMonthlyReport(
   const enrichedTxs = txs.map((tx) => ({
     ...tx,
     category: catMap.get(tx.category_id) ?? fallbackCat,
+    pocket: null,
   }));
 
   return {
     success: true,
     data: {
       month,
+      pocketFilter: "all",
+      selectedPocket: null,
+      selectedPocketSummary: null,
+      pocketOverview: {
+        month,
+        totalIncome: 0,
+        totalAllocated: 0,
+        unassigned: 0,
+        pocketSummaries: [],
+        unassignedPocketSpent: totalAmount,
+        unassignedPocketTxCount: txs.length,
+        hasPreviousMonthAllocations: false,
+      },
+      hasPocketData: false,
+      totalMonthSpending: totalAmount,
       totalAmount,
       avgPerDay,
       txCount: txs.length,

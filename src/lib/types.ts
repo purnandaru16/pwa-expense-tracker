@@ -93,8 +93,16 @@ export interface DailyTotalItem {
   total: number;
 }
 
+export type ReportPocketFilter = "all" | "unassigned" | number;
+
 export interface MonthlyReportData {
   month: string; // YYYY-MM
+  pocketFilter: ReportPocketFilter;
+  selectedPocket: BudgetPocket | null;
+  selectedPocketSummary: PocketMonthlySummary | null;
+  pocketOverview: MonthlyPocketOverview;
+  hasPocketData: boolean;
+  totalMonthSpending: number;
   totalAmount: number;
   avgPerDay: number;
   txCount: number;
@@ -103,7 +111,9 @@ export interface MonthlyReportData {
   daysInMonth: number;
   categoryBreakdown: CategoryBreakdownItem[];
   dailyTotals: DailyTotalItem[];
-  transactions: Array<Transaction & { category: Category }>;
+  transactions: Array<
+    Transaction & { category: Category; pocket: BudgetPocket | null }
+  >;
 }
 
 export interface UserProfile {

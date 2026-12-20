@@ -12,7 +12,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { formatMonthLabel, formatRupiah } from "@/lib/format";
-import { generateMonthlyReportPdf } from "@/lib/pdf";
+import {
+  buildReportFilenameBase,
+  generateMonthlyReportPdf,
+} from "@/lib/pdf";
 import type { MonthlyReportData } from "@/lib/types";
 
 interface ExportPdfBtnProps {
@@ -25,6 +28,23 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
   const [isExporting, setIsExporting] = useState(false);
 
   const monthLabel = formatMonthLabel(report.month, locale);
+  const showAllPocketSection =
+    report.pocketFilter === "all" && report.hasPocketData;
+  const focusedSummary = report.selectedPocketSummary;
+  const filterDisplayName =
+    report.pocketFilter === "unassigned"
+      ? t.dashboard.noPocket
+      : report.selectedPocket?.name ?? null;
+  const pdfBase = buildReportFilenameBase(
+    t.exportPdf.filenamePrefix,
+    report,
+    locale
+  );
+  const csvBase = buildReportFilenameBase(
+    t.exportPdf.csvFilenamePrefix,
+    report,
+    locale
+  );
 
   const handleShareOrSavePdf = async () => {
     setIsExporting(true);
@@ -40,7 +60,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
         try {
           await navigator.share({
             files: [pdfFile],
-            title: t.exportPdf.shareTitle(monthLabel),
+            title: filterDisplayName
+              ? `${t.exportPdf.shareTitle(monthLabel)} (${filterDisplayName})`
+              : t.exportPdf.shareTitle(monthLabel),
             text: t.exportPdf.shareText(
               monthLabel,
               formatRupiah(report.totalAmount)
@@ -68,17 +90,28 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
   };
 
   const handleDownloadCsv = () => {
-    const filename = `${t.exportPdf.csvFilenamePrefix}_${report.month}.csv`;
+    const filename = `${csvBase}.csv`;
+    const includePocketCol = report.hasPocketData;
     const rows = report.transactions
       .map((tx) => {
         const catLabel = getCategoryName(tx.category);
         const note = (tx.note?.trim() || catLabel).replace(/"/g, '""');
         const safeCat = catLabel.replace(/"/g, '""');
+        if (includePocketCol) {
+          const pocketLabel = tx.pocket
+            ? tx.pocket.name
+            : t.dashboard.noPocket;
+          const safePocket = pocketLabel.replace(/"/g, '""');
+          return `${tx.transaction_date},"${safeCat}","${safePocket}","${note}",${tx.amount}`;
+        }
         return `${tx.transaction_date},"${safeCat}","${note}",${tx.amount}`;
       })
       .join("\n");
 
-    const blob = new Blob([`\uFEFF${t.exportPdf.csvHeader}${rows}`], {
+    const header = includePocketCol
+      ? t.exportPdf.csvHeaderWithPocket
+      : t.exportPdf.csvHeader;
+    const blob = new Blob([`\uFEFF${header}${rows}`], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
@@ -91,29 +124,92 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
   };
 
   const handleCopySummary = async () => {
-    const lines = [
-      t.exportPdf.summaryTitle(monthLabel),
+    const title = filterDisplayName
+      ? `${t.exportPdf.summaryTitle(monthLabel)} (${filterDisplayName})`
+      : t.exportPdf.summaryTitle(monthLabel);
+
+    const lines: string[] = [
+      title,
       t.exportPdf.summaryTotal(
         formatRupiah(report.totalAmount),
         report.txCount
       ),
-      t.exportPdf.summaryAvg(formatRupiah(report.avgPerDay)),
-      t.exportPdf.summaryZero(report.zeroSpendCount),
+    ];
+
+    if (focusedSummary) {
+      lines.push(
+        t.exportPdf.summaryPocketBudget(
+          formatRupiah(focusedSummary.available),
+          formatRupiah(focusedSummary.spent),
+          focusedSummary.remaining < 0
+            ? t.pockets.overBudgetLabel
+            : t.pockets.remainingLabel,
+          formatRupiah(Math.abs(focusedSummary.remaining))
+        )
+      );
+    } else {
+      lines.push(t.exportPdf.summaryAvg(formatRupiah(report.avgPerDay)));
+      if (report.pocketFilter === "all") {
+        lines.push(t.exportPdf.summaryZero(report.zeroSpendCount));
+      }
+    }
+
+    if (showAllPocketSection) {
+      const overview = report.pocketOverview;
+      const isOverAllocated = overview.unassigned < 0;
+      lines.push(
+        t.exportPdf.pocketOverviewLine(
+          formatRupiah(overview.totalIncome),
+          formatRupiah(overview.totalAllocated),
+          isOverAllocated
+            ? t.pockets.overAllocatedLabel
+            : t.pockets.unassignedLabel,
+          formatRupiah(Math.abs(overview.unassigned))
+        ),
+        "",
+        t.exportPdf.summaryPocketHeading,
+        ...overview.pocketSummaries.map((item) =>
+          t.exportPdf.summaryPocketLine(
+            item.pocket.name,
+            formatRupiah(item.spent),
+            formatRupiah(item.available),
+            item.remaining < 0
+              ? t.pockets.overBudgetLabel
+              : t.pockets.remainingLabel,
+            formatRupiah(Math.abs(item.remaining))
+          )
+        )
+      );
+      if (overview.unassignedPocketTxCount > 0) {
+        lines.push(
+          t.exportPdf.summaryUnassignedPocketLine(
+            t.dashboard.noPocket,
+            formatRupiah(overview.unassignedPocketSpent),
+            t.reports.txCountLabel(overview.unassignedPocketTxCount)
+          )
+        );
+      }
+    }
+
+    lines.push(
       "",
       t.exportPdf.summaryCatHeading,
       ...report.categoryBreakdown.map(
         (item) =>
           `- ${getCategoryName(item.category)}: ${formatRupiah(item.total)} (${item.percentage.toFixed(1)}%)`
-      ),
-    ].join("\n");
+      )
+    );
 
     try {
-      await navigator.clipboard.writeText(lines);
+      await navigator.clipboard.writeText(lines.join("\n"));
       toast.success(t.exportPdf.summaryCopiedToast);
     } catch {
       toast.error(t.exportPdf.copyFailedToast);
     }
   };
+
+  const overview = report.pocketOverview;
+  const isOverAllocated = overview.unassigned < 0;
 
   return (
     <>
@@ -136,7 +232,7 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                 {t.exportPdf.previewTitle}
               </DrawerTitle>
               <DrawerDescription className="text-left mt-0.5">
-                {t.exportPdf.filenamePrefix}_{report.month}.pdf
+                {pdfBase}.pdf
               </DrawerDescription>
             </div>
             <button
@@ -158,6 +254,11 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                     {t.exportPdf.docSubtitle}
                   </p>
                   <p className="text-sm font-bold mt-0.5">{monthLabel}</p>
+                  {filterDisplayName && (
+                    <p className="text-[10px] text-zinc-500 mt-0.5">
+                      {t.exportPdf.filterPocketLabel(filterDisplayName)}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-zinc-500">
@@ -169,30 +270,182 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-[10px]">
-                <div>
-                  <p className="text-zinc-500">{t.exportPdf.avgPerDay}</p>
-                  <p className="font-semibold tabular-nums">
-                    {formatRupiah(report.avgPerDay)}
-                  </p>
+              {focusedSummary ? (
+                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                  <div>
+                    <p className="text-zinc-500">{t.reports.pocketAllocated}</p>
+                    <p className="font-semibold tabular-nums">
+                      {formatRupiah(focusedSummary.available)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">{t.exportPdf.colSpent}</p>
+                    <p className="font-semibold tabular-nums">
+                      {formatRupiah(focusedSummary.spent)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {focusedSummary.remaining < 0
+                        ? t.pockets.overBudgetLabel
+                        : t.pockets.remainingLabel}
+                    </p>
+                    <p
+                      className={`font-semibold tabular-nums ${
+                        focusedSummary.remaining < 0 ? "text-red-600" : ""
+                      }`}
+                    >
+                      {formatRupiah(Math.abs(focusedSummary.remaining))}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.transactionsLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums">
+                      {t.reports.timesUnit(report.txCount)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-zinc-500">
-                    {t.exportPdf.transactionsLabel}
-                  </p>
-                  <p className="font-semibold tabular-nums">
-                    {t.reports.timesUnit(report.txCount)}
-                  </p>
+              ) : showAllPocketSection ? (
+                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.totalIncomeLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums">
+                      {formatRupiah(overview.totalIncome)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">{t.exportPdf.avgPerDay}</p>
+                    <p className="font-semibold tabular-nums">
+                      {formatRupiah(report.avgPerDay)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.transactionsLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums">
+                      {t.reports.timesUnit(report.txCount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.zeroSpendLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums text-emerald-600">
+                      {t.reports.daysUnit(report.zeroSpendCount)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-zinc-500">
-                    {t.exportPdf.zeroSpendLabel}
-                  </p>
-                  <p className="font-semibold tabular-nums text-emerald-600">
-                    {t.reports.daysUnit(report.zeroSpendCount)}
-                  </p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2 text-[10px]">
+                  <div>
+                    <p className="text-zinc-500">{t.exportPdf.avgPerDay}</p>
+                    <p className="font-semibold tabular-nums">
+                      {formatRupiah(report.avgPerDay)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.transactionsLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums">
+                      {t.reports.timesUnit(report.txCount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">
+                      {t.exportPdf.zeroSpendLabel}
+                    </p>
+                    <p className="font-semibold tabular-nums text-emerald-600">
+                      {t.reports.daysUnit(report.zeroSpendCount)}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {showAllPocketSection && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-600">
+                    {t.exportPdf.pocketSection}
+                  </p>
+                  <p className="text-[9.5px] text-zinc-500 tabular-nums">
+                    {t.exportPdf.pocketOverviewLine(
+                      formatRupiah(overview.totalIncome),
+                      formatRupiah(overview.totalAllocated),
+                      isOverAllocated
+                        ? t.pockets.overAllocatedLabel
+                        : t.pockets.unassignedLabel,
+                      formatRupiah(Math.abs(overview.unassigned))
+                    )}
+                  </p>
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className="border-b border-zinc-200 text-zinc-500 text-left">
+                        <th className="py-1 font-semibold">
+                          {t.exportPdf.colPocket}
+                        </th>
+                        <th className="py-1 font-semibold text-right">
+                          {t.exportPdf.colBudget}
+                        </th>
+                        <th className="py-1 font-semibold text-right">
+                          {t.exportPdf.colSpent}
+                        </th>
+                        <th className="py-1 font-semibold text-right">
+                          {t.exportPdf.colRemaining}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {overview.pocketSummaries.map((item) => {
+                        const isOver = item.remaining < 0;
+                        return (
+                          <tr key={item.pocket.id}>
+                            <td className="py-1 pr-1.5 font-medium">
+                              {item.pocket.name}
+                              {item.pocket.rollover_enabled
+                                ? ` (${t.pockets.rolloverBadge})`
+                                : ""}
+                            </td>
+                            <td className="py-1 text-right tabular-nums text-zinc-500 whitespace-nowrap">
+                              {formatRupiah(item.available)}
+                            </td>
+                            <td className="py-1 text-right tabular-nums whitespace-nowrap">
+                              {formatRupiah(item.spent)}
+                            </td>
+                            <td
+                              className={`py-1 pl-1.5 text-right tabular-nums font-semibold whitespace-nowrap ${
+                                isOver ? "text-red-600" : ""
+                              }`}
+                            >
+                              {isOver
+                                ? `-${formatRupiah(Math.abs(item.remaining))}`
+                                : formatRupiah(item.remaining)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {overview.unassignedPocketTxCount > 0 && (
+                        <tr>
+                          <td className="py-1 pr-1.5 font-medium text-zinc-500">
+                            {t.dashboard.noPocket}
+                          </td>
+                          <td className="py-1 text-right text-zinc-400">-</td>
+                          <td className="py-1 text-right tabular-nums text-zinc-600 whitespace-nowrap">
+                            {formatRupiah(overview.unassignedPocketSpent)}
+                          </td>
+                          <td className="py-1 pl-1.5 text-right text-zinc-400">
+                            -
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-600">
@@ -262,6 +515,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                     <tbody className="divide-y divide-zinc-100">
                       {report.transactions.slice(0, 15).map((tx) => {
                         const catLabel = getCategoryName(tx.category);
+                        const pocketLabel = tx.pocket
+                          ? tx.pocket.name
+                          : t.dashboard.noPocket;
                         return (
                           <tr key={tx.id}>
                             <td className="py-1 pr-2 tabular-nums text-zinc-500 whitespace-nowrap">
@@ -273,7 +529,9 @@ export function ExportPdfBtn({ report }: ExportPdfBtnProps) {
                                 {tx.note?.trim() || catLabel}
                               </span>
                               <span className="text-zinc-400 ml-1">
-                                ({catLabel})
+                                ({showAllPocketSection
+                                  ? `${catLabel} • ${pocketLabel}`
+                                  : catLabel})
                               </span>
                             </td>
                             <td className="py-1 text-right font-semibold tabular-nums whitespace-nowrap">

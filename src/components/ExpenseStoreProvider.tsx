@@ -50,6 +50,7 @@ import type {
   MonthlyReportData,
   PocketAllocation,
   PocketMonthlySummary,
+  ReportPocketFilter,
   Transaction,
   TransactionInput,
 } from "@/lib/types";
@@ -94,7 +95,10 @@ interface ExpenseStoreContextValue {
   closeQuickAdd: () => void;
   getCategoryById: (id: number) => Category;
   getPocketById: (id: number | null) => BudgetPocket | null;
-  buildMonthlyReport: (month: string) => MonthlyReportData;
+  buildMonthlyReport: (
+    month: string,
+    pocketFilter?: ReportPocketFilter
+  ) => MonthlyReportData;
   buildMonthlyPocketOverview: (month: string) => MonthlyPocketOverview;
   addTransaction: (input: TransactionInput) => Promise<boolean>;
   updateTransaction: (id: number, input: TransactionInput) => Promise<boolean>;
@@ -471,14 +475,156 @@ export function ExpenseStoreProvider({
     setDefaultQuickAddPocketId(null);
   }, []);
 
+  const buildMonthlyPocketOverview = useCallback(
+    (month: string): MonthlyPocketOverview => {
+      const monthStart = `${month}-01`;
+      const prevMonth = shiftMonth(month, -1);
+
+      const totalIncome = incomes
+        .filter((inc) => inc.income_date.startsWith(month))
+        .reduce((sum, inc) => sum + inc.amount, 0);
+
+      const activeIds = new Set(activePockets.map((p) => p.id));
+
+      const monthAllocMap = new Map<number, number>();
+      const prevAllocAllMap = new Map<number, number>();
+      let hasPreviousMonthAllocations = false;
+
+      for (const alloc of allocations) {
+        if (!pocketMap.has(alloc.pocket_id)) continue;
+        if (alloc.budget_month === month) {
+          monthAllocMap.set(alloc.pocket_id, alloc.allocated_amount);
+        }
+        if (alloc.budget_month < month) {
+          prevAllocAllMap.set(
+            alloc.pocket_id,
+            (prevAllocAllMap.get(alloc.pocket_id) ?? 0) + alloc.allocated_amount
+          );
+        }
+        if (
+          alloc.budget_month === prevMonth &&
+          activeIds.has(alloc.pocket_id) &&
+          alloc.allocated_amount > 0
+        ) {
+          hasPreviousMonthAllocations = true;
+        }
+      }
+
+      const monthSpentMap = new Map<number, { total: number; count: number }>();
+      const prevSpentAllMap = new Map<number, number>();
+      let unassignedPocketSpent = 0;
+      let unassignedPocketTxCount = 0;
+
+      for (const tx of transactions) {
+        if (tx.transaction_date.startsWith(month)) {
+          if (tx.pocket_id !== null && pocketMap.has(tx.pocket_id)) {
+            const cur = monthSpentMap.get(tx.pocket_id) ?? {
+              total: 0,
+              count: 0,
+            };
+            cur.total += tx.amount;
+            cur.count += 1;
+            monthSpentMap.set(tx.pocket_id, cur);
+          } else {
+            unassignedPocketSpent += tx.amount;
+            unassignedPocketTxCount += 1;
+          }
+        } else if (
+          tx.transaction_date < monthStart &&
+          tx.pocket_id !== null &&
+          pocketMap.has(tx.pocket_id)
+        ) {
+          prevSpentAllMap.set(
+            tx.pocket_id,
+            (prevSpentAllMap.get(tx.pocket_id) ?? 0) + tx.amount
+          );
+        }
+      }
+
+      const visiblePockets = pockets
+        .filter(
+          (p) =>
+            p.is_active ||
+            (monthAllocMap.get(p.id) ?? 0) > 0 ||
+            (monthSpentMap.get(p.id)?.count ?? 0) > 0
+        )
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+
+      let totalAllocated = 0;
+      const pocketSummaries: PocketMonthlySummary[] = visiblePockets.map(
+        (pocket) => {
+          const allocated = monthAllocMap.get(pocket.id) ?? 0;
+          totalAllocated += allocated;
+          const spentInfo = monthSpentMap.get(pocket.id) ?? {
+            total: 0,
+            count: 0,
+          };
+          const carryOver = pocket.rollover_enabled
+            ? (prevAllocAllMap.get(pocket.id) ?? 0) -
+              (prevSpentAllMap.get(pocket.id) ?? 0)
+            : 0;
+          const available = allocated + carryOver;
+          const remaining = available - spentInfo.total;
+          const percentage =
+            available > 0
+              ? (spentInfo.total / available) * 100
+              : spentInfo.total > 0
+              ? 100
+              : 0;
+
+          return {
+            pocket,
+            allocated,
+            carryOver,
+            available,
+            spent: spentInfo.total,
+            remaining,
+            percentage,
+            txCount: spentInfo.count,
+          };
+        }
+      );
+
+      return {
+        month,
+        totalIncome,
+        totalAllocated,
+        unassigned: totalIncome - totalAllocated,
+        pocketSummaries,
+        unassignedPocketSpent,
+        unassignedPocketTxCount,
+        hasPreviousMonthAllocations,
+      };
+    },
+    [incomes, allocations, transactions, activePockets, pockets, pocketMap]
+  );
+
   const buildMonthlyReport = useCallback(
-    (month: string): MonthlyReportData => {
-      const monthTxs = transactions
+    (
+      month: string,
+      pocketFilter: ReportPocketFilter = "all"
+    ): MonthlyReportData => {
+      const pocketOverview = buildMonthlyPocketOverview(month);
+      const allMonthTxs = transactions
         .filter((tx) => tx.transaction_date.startsWith(month))
         .sort(
           (a, b) =>
             b.transaction_date.localeCompare(a.transaction_date) || b.id - a.id
         );
+
+      const totalMonthSpending = allMonthTxs.reduce(
+        (sum, tx) => sum + tx.amount,
+        0
+      );
+
+      const monthTxs =
+        pocketFilter === "all"
+          ? allMonthTxs
+          : pocketFilter === "unassigned"
+          ? allMonthTxs.filter(
+              (tx) => tx.pocket_id === null || !pocketMap.has(tx.pocket_id)
+            )
+          : allMonthTxs.filter((tx) => tx.pocket_id === pocketFilter);
 
       const totalAmount = monthTxs.reduce((sum, tx) => sum + tx.amount, 0);
       const daysInMonth = getDaysInMonth(month);
@@ -532,10 +678,29 @@ export function ExpenseStoreProvider({
       const enriched = monthTxs.map((tx) => ({
         ...tx,
         category: getCategoryById(tx.category_id),
+        pocket: getPocketById(tx.pocket_id),
       }));
+
+      const selectedPocket =
+        typeof pocketFilter === "number" ? getPocketById(pocketFilter) : null;
+      const selectedPocketSummary =
+        typeof pocketFilter === "number"
+          ? pocketOverview.pocketSummaries.find(
+              (s) => s.pocket.id === pocketFilter
+            ) ?? null
+          : null;
+      const hasPocketData =
+        pocketOverview.pocketSummaries.length > 0 ||
+        pocketOverview.totalIncome > 0;
 
       return {
         month,
+        pocketFilter,
+        selectedPocket,
+        selectedPocketSummary,
+        pocketOverview,
+        hasPocketData,
+        totalMonthSpending,
         totalAmount,
         avgPerDay,
         txCount: monthTxs.length,
@@ -547,121 +712,15 @@ export function ExpenseStoreProvider({
         transactions: enriched,
       };
     },
-    [transactions, zeroSpendDates, todayStr, getCategoryById]
-  );
-
-  const buildMonthlyPocketOverview = useCallback(
-    (month: string): MonthlyPocketOverview => {
-      const monthStart = `${month}-01`;
-      const prevMonth = shiftMonth(month, -1);
-
-      const totalIncome = incomes
-        .filter((inc) => inc.income_date.startsWith(month))
-        .reduce((sum, inc) => sum + inc.amount, 0);
-
-      const activeIds = new Set(activePockets.map((p) => p.id));
-
-      let totalAllocated = 0;
-      const monthAllocMap = new Map<number, number>();
-      const prevAllocAllMap = new Map<number, number>();
-      let hasPreviousMonthAllocations = false;
-
-      for (const alloc of allocations) {
-        if (alloc.budget_month === month && activeIds.has(alloc.pocket_id)) {
-          monthAllocMap.set(alloc.pocket_id, alloc.allocated_amount);
-          totalAllocated += alloc.allocated_amount;
-        }
-        if (alloc.budget_month < month && activeIds.has(alloc.pocket_id)) {
-          prevAllocAllMap.set(
-            alloc.pocket_id,
-            (prevAllocAllMap.get(alloc.pocket_id) ?? 0) + alloc.allocated_amount
-          );
-        }
-        if (
-          alloc.budget_month === prevMonth &&
-          activeIds.has(alloc.pocket_id) &&
-          alloc.allocated_amount > 0
-        ) {
-          hasPreviousMonthAllocations = true;
-        }
-      }
-
-      const monthSpentMap = new Map<number, { total: number; count: number }>();
-      const prevSpentAllMap = new Map<number, number>();
-      let unassignedPocketSpent = 0;
-      let unassignedPocketTxCount = 0;
-
-      for (const tx of transactions) {
-        if (tx.transaction_date.startsWith(month)) {
-          if (tx.pocket_id !== null && activeIds.has(tx.pocket_id)) {
-            const cur = monthSpentMap.get(tx.pocket_id) ?? {
-              total: 0,
-              count: 0,
-            };
-            cur.total += tx.amount;
-            cur.count += 1;
-            monthSpentMap.set(tx.pocket_id, cur);
-          } else {
-            unassignedPocketSpent += tx.amount;
-            unassignedPocketTxCount += 1;
-          }
-        } else if (
-          tx.transaction_date < monthStart &&
-          tx.pocket_id !== null &&
-          activeIds.has(tx.pocket_id)
-        ) {
-          prevSpentAllMap.set(
-            tx.pocket_id,
-            (prevSpentAllMap.get(tx.pocket_id) ?? 0) + tx.amount
-          );
-        }
-      }
-
-      const pocketSummaries: PocketMonthlySummary[] = activePockets.map(
-        (pocket) => {
-          const allocated = monthAllocMap.get(pocket.id) ?? 0;
-          const spentInfo = monthSpentMap.get(pocket.id) ?? {
-            total: 0,
-            count: 0,
-          };
-          const carryOver = pocket.rollover_enabled
-            ? (prevAllocAllMap.get(pocket.id) ?? 0) -
-              (prevSpentAllMap.get(pocket.id) ?? 0)
-            : 0;
-          const available = allocated + carryOver;
-          const remaining = available - spentInfo.total;
-          const percentage =
-            available > 0
-              ? (spentInfo.total / available) * 100
-              : spentInfo.total > 0
-              ? 100
-              : 0;
-
-          return {
-            pocket,
-            allocated,
-            carryOver,
-            available,
-            spent: spentInfo.total,
-            remaining,
-            percentage,
-            txCount: spentInfo.count,
-          };
-        }
-      );
-
-      return {
-        month,
-        totalIncome,
-        totalAllocated,
-        unassigned: totalIncome - totalAllocated,
-        pocketSummaries,
-        unassignedPocketSpent,
-        unassignedPocketTxCount,
-        hasPreviousMonthAllocations,
-      };
-    },
-    [incomes, allocations, transactions, activePockets]
+    [
+      buildMonthlyPocketOverview,
+      transactions,
+      zeroSpendDates,
+      todayStr,
+      pocketMap,
+      getCategoryById,
+      getPocketById,
+    ]
   );
 
   // ==================== TRANSACTIONS ====================
