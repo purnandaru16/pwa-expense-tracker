@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { ExpenseStoreProvider } from "@/components/ExpenseStoreProvider";
+import { PwaProvider } from "@/components/PwaProvider";
 import { QuickAddDrawer } from "@/components/QuickAddDrawer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "CatatUang — Pencatat Pengeluaran",
   description:
-    "Pencatat pengeluaran harian minimalis yang cepat diakses dari iPhone (PWA).",
+    "Pencatat pengeluaran harian minimalis yang cepat diakses dari iPhone, Android & Web (PWA).",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -169,21 +170,23 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <ExpenseStoreProvider
-            mode={initialData.mode}
-            userEmail={initialData.userEmail}
-            todayStr={todayStr}
-            initialCategories={initialData.categories}
-            initialTransactions={initialData.transactions}
-            initialZeroSpendDates={initialData.zeroSpendDates}
-          >
-            <div className="mx-auto min-h-[100dvh] w-full max-w-[460px] bg-background relative">
-              <main>{children}</main>
-              <BottomNav />
-              <QuickAddDrawer />
-            </div>
-            <Toaster />
-          </ExpenseStoreProvider>
+          <PwaProvider>
+            <ExpenseStoreProvider
+              mode={initialData.mode}
+              userEmail={initialData.userEmail}
+              todayStr={todayStr}
+              initialCategories={initialData.categories}
+              initialTransactions={initialData.transactions}
+              initialZeroSpendDates={initialData.zeroSpendDates}
+            >
+              <div className="mx-auto min-h-[100dvh] w-full max-w-[460px] bg-background relative">
+                <main>{children}</main>
+                <BottomNav />
+                <QuickAddDrawer />
+              </div>
+              <Toaster />
+            </ExpenseStoreProvider>
+          </PwaProvider>
         </ThemeProvider>
       </body>
     </html>

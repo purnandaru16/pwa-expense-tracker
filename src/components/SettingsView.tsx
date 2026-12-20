@@ -18,6 +18,7 @@ import {
 import { signOut } from "@/app/actions/auth";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { InstallPwaCard } from "@/components/InstallPwaCard";
 import { PushToggle } from "@/components/PushToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,6 +118,9 @@ export function SettingsView() {
       <header className="pt-2">
         <h1 className="text-lg font-bold tracking-tight">Pengaturan</h1>
       </header>
+
+      {/* Install PWA (otomatis adaptif iOS & Android) */}
+      <InstallPwaCard />
 
       {/* Smart Reminder Web Push */}
       <PushToggle />
@@ -273,29 +277,34 @@ export function SettingsView() {
         </Card>
       </section>
 
-      {/* Checklist PWA iOS */}
-      <div className="rounded-2xl p-4 border border-border bg-secondary/50 space-y-2">
+      {/* Panduan PWA & Notifikasi (iOS & Android) */}
+      <div className="rounded-2xl p-4 border border-border bg-secondary/50 space-y-2.5">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-muted-foreground shrink-0" />
-          <p className="text-xs font-semibold">Checklist Wajib iOS Web Push</p>
+          <p className="text-xs font-semibold">Panduan PWA & Notifikasi</p>
         </div>
         <ul className="text-[11px] text-muted-foreground space-y-1.5 list-disc pl-5 leading-relaxed">
           <li>
-            Buka URL HTTPS di Safari, pilih{" "}
+            <strong className="text-foreground">Android (Chrome):</strong>{" "}
+            ketuk tombol <strong className="text-foreground">Install Aplikasi</strong> di atas atau menu{" "}
+            <strong className="text-foreground">⋮ → Install app</strong>. Tekan lama ikon aplikasi untuk pintasan{" "}
+            <strong className="text-foreground">Catat</strong> &{" "}
+            <strong className="text-foreground">Laporan</strong>.
+          </li>
+          <li>
+            <strong className="text-foreground">iPhone (Safari iOS 16.4+):</strong>{" "}
+            pilih{" "}
             <strong className="text-foreground">
               Share → Add to Home Screen
             </strong>
-            .
-          </li>
-          <li>
-            Buka aplikasi dari ikon Home Screen (mode{" "}
+            , lalu buka dari ikon Home Screen (mode{" "}
             <code className="text-[10px] bg-secondary px-1 py-0.5 rounded">
               standalone
             </code>
             ).
           </li>
           <li>
-            Aktifkan toggle Smart Reminder di atas agar prompt izin iOS muncul.
+            Aktifkan toggle <strong className="text-foreground">Smart Reminder Harian</strong> di atas agar izin notifikasi perangkat muncul.
           </li>
         </ul>
       </div>

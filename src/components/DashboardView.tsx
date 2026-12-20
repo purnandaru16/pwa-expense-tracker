@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -38,6 +38,7 @@ export function DashboardView() {
     markZeroSpend,
     unmarkZeroSpend,
     getCategoryById,
+    openQuickAdd,
   } = useExpenseStore();
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
@@ -45,6 +46,15 @@ export function DashboardView() {
   );
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [isUpdatingZero, setIsUpdatingZero] = useState(false);
+
+  // Support Android PWA App Shortcut (/?quickAdd=1) without useSearchParams Suspense issues
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("quickAdd") === "1") {
+      openQuickAdd(null);
+      window.history.replaceState(null, "", "/");
+    }
+  }, [openQuickAdd]);
 
   const report = useMemo(
     () => buildMonthlyReport(activeMonth),

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { useExpenseStore } from "@/components/ExpenseStoreProvider";
+import { usePwa } from "@/components/PwaProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -30,25 +31,18 @@ interface PushPreviewBanner {
 
 export function PushToggle() {
   const { mode, hasTodayTransaction, isTodayZeroSpend } = useExpenseStore();
+  const { platform, isStandalone } = usePwa();
   const [enabled, setEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState<string>("20:30");
   const [isBusy, setIsBusy] = useState(false);
-  const [isStandaloneIosSafari, setIsStandaloneIosSafari] = useState(false);
-  const [isIosNonStandalone, setIsIosNonStandalone] = useState(false);
   const [previewBanner, setPreviewBanner] = useState<PushPreviewBanner | null>(
     null
   );
 
+  const isIosNonStandalone = platform === "ios" && !isStandalone;
+  const isStandaloneIosSafari = platform === "ios" && isStandalone;
+
   useEffect(() => {
-    const ua = navigator.userAgent || "";
-    const isIos = /iPhone|iPad|iPod/i.test(ua);
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as unknown as { standalone?: boolean }).standalone === true;
-
-    setIsStandaloneIosSafari(isIos && isStandalone);
-    setIsIosNonStandalone(isIos && !isStandalone);
-
     // Load saved reminder preference (time & demo toggle state)
     try {
       const saved = window.localStorage.getItem(REMINDER_PREF_KEY);
@@ -206,7 +200,7 @@ export function PushToggle() {
     }
   };
 
-  const handleTestReminder = () => {
+  const handleTestReminder = async () => {
     if (!enabled) {
       setPreviewBanner({
         skipped: true,
@@ -244,6 +238,29 @@ export function PushToggle() {
       typeof Notification !== "undefined" &&
       Notification.permission === "granted"
     ) {
+      // Chrome Android forbids `new Notification()` on window; use SW `showNotification()`
+      // which works natively on both Android Chrome and iOS PWA.
+      if ("serviceWorker" in navigator) {
+        try {
+          const existingReg = await navigator.serviceWorker.getRegistration(
+            "/sw.js"
+          );
+          const reg =
+            existingReg ?? (await navigator.serviceWorker.register("/sw.js"));
+          if (typeof reg.showNotification === "function") {
+            await reg.showNotification(title, {
+              body,
+              icon: "/icons/icon-192.png",
+              badge: "/icons/badge-72.png",
+              tag: "test-reminder",
+            });
+            return;
+          }
+        } catch {
+          // Fall through to window Notification fallback
+        }
+      }
+
       try {
         new Notification(title, {
           body,
@@ -303,6 +320,13 @@ export function PushToggle() {
         </div>
       )}
 
+      {platform === "android" && enabled && mode === "supabase" && (
+        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span>Aktif di Android (Web Push).</span>
+        </div>
+      )}
+
       {/* Reminder time preference */}
       <div className="flex items-center justify-between pt-3 border-t border-border">
         <span className="text-xs font-medium text-muted-foreground">
@@ -330,7 +354,7 @@ export function PushToggle() {
       <Button
         type="button"
         variant="secondary"
-        onClick={handleTestReminder}
+        onClick={() => void handleTestReminder()}
         className="w-full"
       >
         <Bell className="w-3.5 h-3.5" />

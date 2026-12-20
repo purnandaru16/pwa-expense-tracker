@@ -33,7 +33,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      badge: "/icons/badge-72.png",
       data: { url: payload.url },
       tag: "daily-expense-reminder",
       renotify: true,
